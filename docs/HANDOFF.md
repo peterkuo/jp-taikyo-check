@@ -59,3 +59,9 @@ node tools/publish-app.mjs jp-taikyo-check --publish --queue
 - 額外無頭 Edge E2E 領域驗收：PASS（驗證 `v001 · Beta by TaiOne`、3年 50%、`6年+` 殘存 `¥1`、3 件範例載入、重置＋Undo、說明彈窗、PNG 卡片匯出、文面複製、`?lang=fr` 回退 `en`、`file://offline.html` 互動與無水平溢位，0 console/page errors）。
 - `node tools/knowledge-check.mjs jp-taikyo-check`：PASS（0 error, 0 warn）。
 - **實機待測**：iPhone Safari / iPadOS Safari / Android Chrome 實機加入主畫面、獨立視窗更新流程、PNG 下載與正式站 GitHub Pages 上線後 HTTPS 檢核。
+
+## 補推與公開上架紀錄（2026-12-26）
+- **GitHub 儲存庫**：[peterkuo/jp-taikyo-check](https://github.com/peterkuo/jp-taikyo-check)（public，`main`）
+- **正式網址 / Pages**：[https://peterkuo.github.io/jp-taikyo-check/](https://peterkuo.github.io/jp-taikyo-check/)（`main` / `/` 已啟用）
+- **交付版本**：`v001`（程式提交 `66d4d329559197d5e7cc3cf2b71b391634f86169`，純交接紀錄不升版）
+- **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
