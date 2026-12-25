@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Japan Move-Out Check (JP) — Offline calculator for fair tenant vs landlord repair split under MLIT 6-year depreciation guidelines.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Japan Move-Out Check · 退去原状回復チェッカー">
+  <meta property="og:description" content="Calculate legally fair Japanese move-out repair splits with MLIT 6-year depreciation curves (¥1 residual after 6 years) and export a dispute summary card. 100% offline.">
+  <title>Japan Move-Out Check</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header>
+      <div class="title-group">
+        <strong id="appTitle" data-text="appTitle">退去原状回復チェッカー</strong>
+        <span class="meta-line" dir="ltr"><small id="version"></small><small class="beta-tag"> · Beta</small><small class="byline"> by TaiOne</small></span>
+      </div>
+      <div class="header-controls">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="scope-row">
+      <span class="region-badge" data-text="regionBadge">JP · 国交省ガイドライン準拠試算</span>
+    </div>
+
+    <div id="fatalBanner" class="fatal-banner" role="alert" hidden>
+      <span data-text="errorFallback">Saved data could not be loaded cleanly.</span>
+      <button id="fatalReset" type="button" data-text="errorReset">Reset &amp; Reload</button>
+    </div>
+
+    <section class="card residency-card" aria-labelledby="residencyHeading">
+      <div class="card-head">
+        <h2 id="residencyHeading" data-text="residencyHeading">居住期間（経過年数）</h2>
+        <div class="preset-group">
+          <button id="preset2y" type="button" class="chip-btn" data-text="preset2y">2年</button>
+          <button id="preset4y" type="button" class="chip-btn" data-text="preset4y">4年</button>
+          <button id="preset6y" type="button" class="chip-btn" data-text="preset6y">6年以上</button>
+        </div>
+      </div>
+
+      <div class="duration-inputs">
+        <label class="num-field" for="yearsInput">
+          <input id="yearsInput" type="number" min="0" max="50" step="1" inputmode="numeric" value="3">
+          <span data-text="yearsLabel">年</span>
+        </label>
+        <label class="num-field" for="monthsInput">
+          <input id="monthsInput" type="number" min="0" max="11" step="1" inputmode="numeric" value="0">
+          <span data-text="monthsLabel">ヶ月</span>
+        </label>
+        <div class="curve-readout-wrap">
+          <output id="curveReadout" dir="ltr">50.0%</output>
+        </div>
+      </div>
+
+      <div class="curve-box">
+        <div class="curve-caption" data-text="curveTitle">6年減価償却カーブ（壁紙クロス・CF・床目安）</div>
+        <svg id="curveSvg" viewBox="0 0 360 112" role="img" aria-label="6-year depreciation curve">
+          <line x1="28" y1="14" x2="342" y2="14" class="grid-line"/>
+          <line x1="28" y1="50" x2="342" y2="50" class="grid-line"/>
+          <line x1="28" y1="86" x2="342" y2="86" class="grid-line"/>
+          <line x1="28" y1="14" x2="28" y2="86" class="grid-line"/>
+          <line x1="145.75" y1="14" x2="145.75" y2="86" class="grid-line"/>
+          <line x1="263.5" y1="14" x2="263.5" y2="86" class="grid-line"/>
+          <polygon points="28,14 263.5,85 342,85 342,86 28,86" class="curve-area"/>
+          <polyline points="28,14 263.5,85 342,85" class="curve-line"/>
+          <line id="curveGuide" x1="145.75" y1="14" x2="145.75" y2="86" class="curve-guide"/>
+          <circle id="curveDot" cx="145.75" cy="49.5" r="5" class="curve-dot"/>
+          <text x="28" y="103" class="axis-label" data-text="curveAxisStart">0年 (100%)</text>
+          <text x="145.75" y="103" text-anchor="middle" class="axis-label" data-text="curveAxisMid">3年 (50%)</text>
+          <text x="263.5" y="103" text-anchor="middle" class="axis-label" data-text="curveAxisEnd">6年 (1円)</text>
+        </svg>
+      </div>
+    </section>
+
+    <section class="card summary-card" aria-labelledby="summaryHeading">
+      <div class="card-head">
+        <h2 id="summaryHeading" data-text="summaryHeading">適正負担額サマリー</h2>
+      </div>
+      <div class="summary-grid">
+        <div class="stat-box stat-primary">
+          <span class="stat-label" data-text="totalTenantLabel">借主負担の適正目安</span>
+          <output id="totalTenant" dir="ltr">¥0</output>
+        </div>
+        <div class="stat-box stat-saved">
+          <span class="stat-label" data-text="totalLandlordLabel">貸主負担・減額見込</span>
+          <output id="totalLandlord" dir="ltr">¥0</output>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label" data-text="totalQuotedLabel">請求総額</span>
+          <output id="totalQuoted" dir="ltr">¥0</output>
+        </div>
+      </div>
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">交渉用文面をコピー</span>
+        </button>
+        <button id="exportCard" type="button" class="btn-secondary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span data-text="exportCard">サマリー画像保存 (PNG)</span>
+        </button>
+        <button id="shareLink" type="button" class="btn-secondary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span data-text="shareLink">共有リンク</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card items-card" aria-labelledby="itemsHeading">
+      <div class="card-head items-head">
+        <h2 id="itemsHeading" data-text="itemsHeading">修繕見積りの内訳</h2>
+        <div class="items-actions">
+          <button id="loadSample" type="button" class="chip-btn" data-text="loadSample">サンプル読込</button>
+          <button id="resetAll" type="button" class="chip-btn chip-danger" data-text="resetAll">リセット</button>
+        </div>
+      </div>
+      <div id="itemsList" class="items-list"></div>
+      <button id="addItem" type="button" class="btn-add">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span data-text="addItem">項目を追加</span>
+      </button>
+    </section>
+
+    <aside id="disclaimerBox" class="disclaimer-box">
+      <strong data-text="disclaimerTitle">本機限定の参考試算（非公式・法的助言ではありません）</strong>
+      <p data-text="disclaimerBody"></p>
+    </aside>
+  </main>
+
+  <div id="toastBar" class="toast-bar" role="status" aria-live="polite" hidden>
+    <span id="toastMsg"></span>
+    <button id="undoReset" type="button" class="toast-undo" data-text="undo" hidden>元に戻す</button>
+  </div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">使い方</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <h3 data-text="helpRuleHeading">国交省ガイドラインの基本ルール</h3>
+    <p><strong data-text="helpRule1Lead"></strong> <span data-text="helpRule1Body"></span></p>
+    <p><strong data-text="helpRule2Lead"></strong> <span data-text="helpRule2Body"></span></p>
+    <p><strong data-text="helpRule3Lead"></strong> <span data-text="helpRule3Body"></span></p>
+    <h3 data-text="helpScopeHeading">適用範囲</h3>
+    <p data-text="helpScopeBody"></p>
+    <h3 data-text="disclaimerTitle">免責事項</h3>
+    <p data-text="disclaimerBody"></p>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="jp-taikyo-check.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=jp-taikyo-check&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>
