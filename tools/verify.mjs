@@ -37,8 +37,15 @@ test('MLIT 6-year depreciation curve and normal wear calculation', () => {
   assert.equal(computeSplit(45000, 12, 'wallpaper', 'normal').landlord, 45000);
   // No depreciation item (tatami surface / doors)
   assert.equal(computeSplit(12000, 72, 'tategu_0y', 'tenant').tenant, 12000);
+  // House cleaning (0% normal default, 100% if valid special clause)
+  assert.equal(computeSplit(35000, 24, 'cleaning', 'normal').tenant, 0);
+  assert.equal(computeSplit(35000, 24, 'cleaning', 'tenant').tenant, 35000);
   // Zero quote
   assert.equal(computeSplit(0, 72, 'wallpaper', 'tenant').tenant, 0);
+  // Layout order: items-card precedes summary-card; Top Layer toast uses popover="manual"
+  const page = read('index.html');
+  assert.ok(page.indexOf('class="card items-card"') < page.indexOf('class="card summary-card"'), 'items-card must precede summary-card');
+  assert.match(page, /id="toastBar"[^>]*popover="manual"/);
   // Sanitize invalid/corrupt state safely
   const healed = sanitizeState({ years: 999, months: -5, items: [{ category: 'bogus', quote: -100 }] });
   assert.equal(healed.years, 50);

@@ -36,10 +36,6 @@
       </div>
     </header>
 
-    <div class="scope-row">
-      <span class="region-badge" data-text="regionBadge">JP · 国交省ガイドライン準拠試算</span>
-    </div>
-
     <div id="fatalBanner" class="fatal-banner" role="alert" hidden>
       <span data-text="errorFallback">Saved data could not be loaded cleanly.</span>
       <button id="fatalReset" type="button" data-text="errorReset">Reset &amp; Reload</button>
@@ -70,7 +66,10 @@
       </div>
 
       <div class="curve-box">
-        <div class="curve-caption" data-text="curveTitle">6年減価償却カーブ（壁紙クロス・CF・床目安）</div>
+        <div class="curve-caption-row">
+          <div class="curve-caption" data-text="curveTitle">6年減価償却カーブ（壁紙クロス・CF等）</div>
+          <span class="region-badge" data-text="regionBadge">JP · 国交省ガイドライン準拠</span>
+        </div>
         <svg id="curveSvg" viewBox="0 0 360 112" role="img" aria-label="6-year depreciation curve">
           <line x1="28" y1="14" x2="342" y2="14" class="grid-line"/>
           <line x1="28" y1="50" x2="342" y2="50" class="grid-line"/>
@@ -89,9 +88,25 @@
       </div>
     </section>
 
+    <section class="card items-card" aria-labelledby="itemsHeading">
+      <div class="card-head items-head">
+        <h2 id="itemsHeading" data-text="itemsHeading">修繕見積りの内訳</h2>
+        <div class="items-actions">
+          <button id="loadSample" type="button" class="chip-btn" data-text="loadSample">サンプル読込</button>
+          <button id="resetAll" type="button" class="chip-btn chip-danger" data-text="resetAll">リセット</button>
+        </div>
+      </div>
+      <div id="itemsList" class="items-list"></div>
+      <button id="addItem" type="button" class="btn-add">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span data-text="addItem">項目を追加</span>
+      </button>
+    </section>
+
     <section class="card summary-card" aria-labelledby="summaryHeading">
       <div class="card-head">
         <h2 id="summaryHeading" data-text="summaryHeading">適正負担額サマリー</h2>
+        <span id="savedRateBadge" class="saved-rate-badge" dir="ltr" hidden></span>
       </div>
       <div class="summary-grid">
         <div class="stat-box stat-primary">
@@ -116,26 +131,11 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span data-text="exportCard">サマリー画像保存 (PNG)</span>
         </button>
-        <button id="shareLink" type="button" class="btn-secondary">
+        <button id="shareLink" type="button" class="btn-ghost">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
           <span data-text="shareLink">共有リンク</span>
         </button>
       </div>
-    </section>
-
-    <section class="card items-card" aria-labelledby="itemsHeading">
-      <div class="card-head items-head">
-        <h2 id="itemsHeading" data-text="itemsHeading">修繕見積りの内訳</h2>
-        <div class="items-actions">
-          <button id="loadSample" type="button" class="chip-btn" data-text="loadSample">サンプル読込</button>
-          <button id="resetAll" type="button" class="chip-btn chip-danger" data-text="resetAll">リセット</button>
-        </div>
-      </div>
-      <div id="itemsList" class="items-list"></div>
-      <button id="addItem" type="button" class="btn-add">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        <span data-text="addItem">項目を追加</span>
-      </button>
     </section>
 
     <aside id="disclaimerBox" class="disclaimer-box">
@@ -144,7 +144,7 @@
     </aside>
   </main>
 
-  <div id="toastBar" class="toast-bar" role="status" aria-live="polite" hidden>
+  <div id="toastBar" class="toast-bar" role="status" aria-live="polite" popover="manual" hidden>
     <span id="toastMsg"></span>
     <button id="undoReset" type="button" class="toast-undo" data-text="undo" hidden>元に戻す</button>
   </div>
@@ -157,6 +157,7 @@
     <h3 data-text="helpRuleHeading">国交省ガイドラインの基本ルール</h3>
     <p><strong data-text="helpRule1Lead"></strong> <span data-text="helpRule1Body"></span></p>
     <p><strong data-text="helpRule2Lead"></strong> <span data-text="helpRule2Body"></span></p>
+    <p><strong data-text="helpRule4Lead"></strong> <span data-text="helpRule4Body"></span></p>
     <p><strong data-text="helpRule3Lead"></strong> <span data-text="helpRule3Body"></span></p>
     <h3 data-text="helpScopeHeading">適用範囲</h3>
     <p data-text="helpScopeBody"></p>

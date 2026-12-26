@@ -86,19 +86,16 @@ header {
   gap: 8px;
   align-items: center;
 }
-.scope-row {
-  display: flex;
-  align-items: center;
-}
 .region-badge {
   display: inline-block;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  padding: 3px 10px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
+  white-space: nowrap;
 }
 button, select, input, #offline {
   font: inherit;
@@ -195,15 +192,23 @@ button:active { filter: brightness(0.92); }
 }
 .curve-readout-wrap {
   margin-inline-start: auto;
-  min-width: 8.5rem;
   text-align: right;
+  max-width: 100%;
 }
 #curveReadout {
   display: inline-block;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   color: var(--accent);
-  font-size: 0.96rem;
+  font-size: 0.94rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .curve-readout-wrap {
+    margin-inline-start: 0;
+    flex-basis: 100%;
+    text-align: left;
+  }
 }
 
 .curve-box {
@@ -211,10 +216,17 @@ button:active { filter: brightness(0.92); }
   border-radius: 12px;
   padding: 10px 12px 8px;
 }
+.curve-caption-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
 .curve-caption {
   font-size: 0.8rem;
   color: var(--soft);
-  margin-bottom: 4px;
 }
 #curveSvg {
   width: 100%;
@@ -290,13 +302,24 @@ button:active { filter: brightness(0.92); }
   color: var(--ink);
 }
 
+.saved-rate-badge {
+  display: inline-block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.saved-rate-badge[hidden] { display: none; }
+
 .action-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 .action-row button {
-  flex: 1 1 10.5rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -305,12 +328,20 @@ button:active { filter: brightness(0.92); }
   font-weight: 600;
 }
 .btn-primary {
+  flex: 1.4 1 11rem;
   background: var(--accent);
   color: #fff;
 }
 .btn-secondary {
+  flex: 1 1 9.5rem;
   background: var(--control);
   color: var(--ink);
+}
+.btn-ghost {
+  flex: 0.8 1 7.5rem;
+  background: transparent;
+  color: var(--soft);
+  border: 1px solid var(--line);
 }
 
 .items-list {
@@ -354,13 +385,44 @@ button:active { filter: brightness(0.92); }
 }
 .item-fields {
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr;
+  grid-template-columns: 1.45fr 1.25fr 0.9fr;
   gap: 8px;
 }
-@media (max-width: 640px) {
+@media (max-width: 680px) {
   .item-fields {
     grid-template-columns: 1fr;
   }
+}
+.cause-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 3px;
+}
+.cause-btn {
+  min-height: 44px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: calc(var(--radius) - 3px);
+  background: transparent;
+  color: var(--soft);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cause-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+.cause-btn[data-cause="normal"][aria-pressed="true"] {
+  background: var(--ink);
+  color: #fffef9;
 }
 .field-stack {
   display: flex;
@@ -440,8 +502,9 @@ button:active { filter: brightness(0.92); }
 
 .toast-bar {
   position: fixed;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  left: 50%;
+  inset: auto auto max(16px, env(safe-area-inset-bottom)) 50%;
+  margin: 0;
+  border: 0;
   transform: translateX(-50%);
   z-index: 40;
   background: var(--ink);
@@ -457,9 +520,9 @@ button:active { filter: brightness(0.92); }
 }
 .toast-bar[hidden] { display: none; }
 .toast-undo {
-  min-height: 36px;
+  min-height: 44px;
   min-width: 44px;
-  padding: 4px 10px;
+  padding: 6px 12px;
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
@@ -567,10 +630,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       </div>
     </header>
 
-    <div class="scope-row">
-      <span class="region-badge" data-text="regionBadge">JP · 国交省ガイドライン準拠試算</span>
-    </div>
-
     <div id="fatalBanner" class="fatal-banner" role="alert" hidden>
       <span data-text="errorFallback">Saved data could not be loaded cleanly.</span>
       <button id="fatalReset" type="button" data-text="errorReset">Reset &amp; Reload</button>
@@ -601,7 +660,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       </div>
 
       <div class="curve-box">
-        <div class="curve-caption" data-text="curveTitle">6年減価償却カーブ（壁紙クロス・CF・床目安）</div>
+        <div class="curve-caption-row">
+          <div class="curve-caption" data-text="curveTitle">6年減価償却カーブ（壁紙クロス・CF等）</div>
+          <span class="region-badge" data-text="regionBadge">JP · 国交省ガイドライン準拠</span>
+        </div>
         <svg id="curveSvg" viewBox="0 0 360 112" role="img" aria-label="6-year depreciation curve">
           <line x1="28" y1="14" x2="342" y2="14" class="grid-line"/>
           <line x1="28" y1="50" x2="342" y2="50" class="grid-line"/>
@@ -620,9 +682,25 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       </div>
     </section>
 
+    <section class="card items-card" aria-labelledby="itemsHeading">
+      <div class="card-head items-head">
+        <h2 id="itemsHeading" data-text="itemsHeading">修繕見積りの内訳</h2>
+        <div class="items-actions">
+          <button id="loadSample" type="button" class="chip-btn" data-text="loadSample">サンプル読込</button>
+          <button id="resetAll" type="button" class="chip-btn chip-danger" data-text="resetAll">リセット</button>
+        </div>
+      </div>
+      <div id="itemsList" class="items-list"></div>
+      <button id="addItem" type="button" class="btn-add">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span data-text="addItem">項目を追加</span>
+      </button>
+    </section>
+
     <section class="card summary-card" aria-labelledby="summaryHeading">
       <div class="card-head">
         <h2 id="summaryHeading" data-text="summaryHeading">適正負担額サマリー</h2>
+        <span id="savedRateBadge" class="saved-rate-badge" dir="ltr" hidden></span>
       </div>
       <div class="summary-grid">
         <div class="stat-box stat-primary">
@@ -647,26 +725,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span data-text="exportCard">サマリー画像保存 (PNG)</span>
         </button>
-        <button id="shareLink" type="button" class="btn-secondary">
+        <button id="shareLink" type="button" class="btn-ghost">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
           <span data-text="shareLink">共有リンク</span>
         </button>
       </div>
-    </section>
-
-    <section class="card items-card" aria-labelledby="itemsHeading">
-      <div class="card-head items-head">
-        <h2 id="itemsHeading" data-text="itemsHeading">修繕見積りの内訳</h2>
-        <div class="items-actions">
-          <button id="loadSample" type="button" class="chip-btn" data-text="loadSample">サンプル読込</button>
-          <button id="resetAll" type="button" class="chip-btn chip-danger" data-text="resetAll">リセット</button>
-        </div>
-      </div>
-      <div id="itemsList" class="items-list"></div>
-      <button id="addItem" type="button" class="btn-add">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        <span data-text="addItem">項目を追加</span>
-      </button>
     </section>
 
     <aside id="disclaimerBox" class="disclaimer-box">
@@ -675,7 +738,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     </aside>
   </main>
 
-  <div id="toastBar" class="toast-bar" role="status" aria-live="polite" hidden>
+  <div id="toastBar" class="toast-bar" role="status" aria-live="polite" popover="manual" hidden>
     <span id="toastMsg"></span>
     <button id="undoReset" type="button" class="toast-undo" data-text="undo" hidden>元に戻す</button>
   </div>
@@ -688,6 +751,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     <h3 data-text="helpRuleHeading">国交省ガイドラインの基本ルール</h3>
     <p><strong data-text="helpRule1Lead"></strong> <span data-text="helpRule1Body"></span></p>
     <p><strong data-text="helpRule2Lead"></strong> <span data-text="helpRule2Body"></span></p>
+    <p><strong data-text="helpRule4Lead"></strong> <span data-text="helpRule4Body"></span></p>
     <p><strong data-text="helpRule3Lead"></strong> <span data-text="helpRule3Body"></span></p>
     <h3 data-text="helpScopeHeading">適用範囲</h3>
     <p data-text="helpScopeBody"></p>
@@ -723,7 +787,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -768,8 +832,9 @@ const messages = {
     "preset2y": "2 yr",
     "preset4y": "4 yr",
     "preset6y": "6 yr+",
-    "curveTitle": "6-Year MLIT Depreciation Curve (Wallpaper / Floor)",
-    "curveResidualOneYen": "¥1 residual (≥ 6 yr)",
+    "curveTitle": "6-Year MLIT Depreciation Curve (Wallpaper / CF)",
+    "curveResidualPrefix": "Residual (6y curve)",
+    "curveResidualOneYen": "¥1 residual (6y curve · ≥6 yr)",
     "curveAxisStart": "0y (100%)",
     "curveAxisMid": "3y (50%)",
     "curveAxisEnd": "6y (¥1)",
@@ -780,19 +845,21 @@ const messages = {
     "categoryLabel": "Category",
     "causeLabel": "Cause",
     "causeTenant": "Tenant Fault",
-    "causeNormal": "Normal Wear (0%)",
+    "causeNormal": "Normal Wear 0%",
     "quoteLabel": "Quoted (JPY)",
     "removeItem": "Remove item",
     "tenantPayLabel": "Tenant Share",
     "landlordPayLabel": "Landlord Share",
-    "catWallpaper": "Wallpaper / Cloth (6 yr → ¥1)",
+    "catWallpaper": "Wallpaper / Cloth (6 yr → ¥1 · per wall/㎡)",
     "catCushionFloor": "Cushion Floor / Carpet (6 yr → ¥1)",
-    "catFlooring": "Flooring · 6-yr Curve (6 yr → ¥1)",
+    "catFlooring": "Wood Flooring (6y ref. · full repl. by bldg life)",
     "catEquipment6": "AC / Water Heater / Equipment (6 yr → ¥1)",
     "catSink5": "Kitchen Sink / Unit (5 yr → ¥1)",
     "catFixture15": "Toilet / Washbasin (15 yr → ¥1)",
     "catTategu0": "Doors / Screens / Tatami Surface (No depr.)",
+    "catCleaning": "House Cleaning (0% default · check special clause)",
     "summaryHeading": "Fair Split Summary",
+    "savedRateSuffix": "saved",
     "totalTenantLabel": "Fair Tenant Share",
     "totalLandlordLabel": "Landlord Share / Saved",
     "totalQuotedLabel": "Total Quoted",
@@ -815,6 +882,8 @@ const messages = {
     "helpRule1Body": "Sun fading, appliance heat scorching, furniture dents, and pinholes are covered by monthly rent (Landlord 100%).",
     "helpRule2Lead": "6-year linear curve to ¥1:",
     "helpRule2Body": "Even for tenant-caused damage, wallpaper, cushion floor, carpet, and AC depreciate over 6 years (5 yr for sinks, 15 yr for fixtures). After useful life, residual value is ¥1.",
+    "helpRule4Lead": "Key negotiation checks (single wall, cleaning & wood floor):",
+    "helpRule4Body": "Wallpaper repair is billed per damaged wall/㎡ rather than full room. House cleaning is landlord's duty unless a valid special clause (特約) applies. Partial wood flooring repair has no depreciation, while full replacement follows building useful life.",
     "helpRule3Lead": "100% offline & zero upload:",
     "helpRule3Body": "All quotes stay in this browser. Share links store data only in the URL # fragment.",
     "helpScopeHeading": "Scope (Japan Only)",
@@ -860,8 +929,9 @@ const messages = {
     "preset2y": "2年",
     "preset4y": "4年",
     "preset6y": "6年以上",
-    "curveTitle": "6年減価償却カーブ（壁紙クロス・CF・床目安）",
-    "curveResidualOneYen": "残存価値 1円（6年以上）",
+    "curveTitle": "6年減価償却カーブ（壁紙クロス・CF等）",
+    "curveResidualPrefix": "残存価値（6年基準）",
+    "curveResidualOneYen": "残存価値 1円（6年基準・6年以上）",
     "curveAxisStart": "0年 (100%)",
     "curveAxisMid": "3年 (50%)",
     "curveAxisEnd": "6年 (1円)",
@@ -871,20 +941,22 @@ const messages = {
     "itemLabelPlaceholder": "箇所メモ（例：リビング壁紙）",
     "categoryLabel": "対象設備・部位",
     "causeLabel": "損耗区分",
-    "causeTenant": "故意・過失あり",
-    "causeNormal": "通常損耗・経年 (0%)",
+    "causeTenant": "借主過失",
+    "causeNormal": "通常損耗 0%",
     "quoteLabel": "請求額（円）",
     "removeItem": "項目を削除",
     "tenantPayLabel": "借主負担目安",
     "landlordPayLabel": "貸主負担目安",
-    "catWallpaper": "壁紙・クロス（6年 → 残存1円）",
+    "catWallpaper": "壁紙・クロス（6年→1円・原則㎡／一面単位）",
     "catCushionFloor": "クッションフロア・カーペット（6年 → 残存1円）",
-    "catFlooring": "フローリング・6年目安（6年 → 残存1円）",
+    "catFlooring": "フローリング（6年参考・全面張替は建物耐用年数）",
     "catEquipment6": "エアコン・給湯器・設備機器（6年 → 残存1円）",
     "catSink5": "流し台・キッチン設備（5年 → 残存1円）",
     "catFixture15": "便器・洗面台等 衛生設備（15年 → 残存1円）",
     "catTategu0": "建具・網戸・ふすま・畳表（経過年数考慮なし）",
+    "catCleaning": "ハウスクリーニング・通常清掃（特約確認・原則0%）",
     "summaryHeading": "適正負担額サマリー",
+    "savedRateSuffix": "削減",
     "totalTenantLabel": "借主負担の適正目安",
     "totalLandlordLabel": "貸主負担・減額見込",
     "totalQuotedLabel": "請求総額",
@@ -907,6 +979,8 @@ const messages = {
     "helpRule1Body": "日焼け・電気ヤケ・家具跡・画鋲穴などは毎月の家賃に含まれており、原則として貸主100%負担です。",
     "helpRule2Lead": "壁紙・CF等は6年で残存価値1円：",
     "helpRule2Body": "故意・過失がある場合でも、経過年数に応じた直線償却（流し台5年・衛生設備15年）となり、新品全額の負担は不要です。",
+    "helpRule4Lead": "交渉時の重要ポイント（壁紙一面・清掃費・フローリング）：",
+    "helpRule4Body": "壁紙は全室ではなく原則「損傷した一面（㎡単位）」での精算です。ハウスクリーニングは有効な特約がない限り貸主負担（0%）が原則です。フローリングは部分補修では償却せず、全面張替時は建物構造の耐用年数を目安とします。",
     "helpRule3Lead": "完全ローカル動作・送信ゼロ：",
     "helpRule3Body": "入力内容はブラウザ内にのみ保存され、共有リンクも URL の # 以降のみに保持されます。",
     "helpScopeHeading": "適用範囲（日本国内制度向け）",
@@ -945,7 +1019,8 @@ const CATEGORIES = {
   equipment_6y:  { lifeMonths: 72,  mode: 'depreciate', labelKey: 'catEquipment6' },
   sink_5y:       { lifeMonths: 60,  mode: 'depreciate', labelKey: 'catSink5' },
   fixture_15y:   { lifeMonths: 180, mode: 'depreciate', labelKey: 'catFixture15' },
-  tategu_0y:     { lifeMonths: 0,   mode: 'fixed',      labelKey: 'catTategu0' }
+  tategu_0y:     { lifeMonths: 0,   mode: 'fixed',      labelKey: 'catTategu0' },
+  cleaning:      { lifeMonths: 0,   mode: 'cleaning',   labelKey: 'catCleaning' }
 };
 
 function computeSplit(quoteInput, totalMonthsInput, categoryId, cause) {
@@ -957,7 +1032,10 @@ function computeSplit(quoteInput, totalMonthsInput, categoryId, cause) {
     return { quote: 0, tenant: 0, landlord: 0, ratio: 0, pastLife: false, mode: cat.mode, lifeMonths: cat.lifeMonths };
   }
   if (cause === 'normal') {
-    return { quote, tenant: 0, landlord: quote, ratio: 0, pastLife: false, mode: 'normal', lifeMonths: cat.lifeMonths };
+    return { quote, tenant: 0, landlord: quote, ratio: 0, pastLife: false, mode: cat.mode === 'cleaning' ? 'cleaning_normal' : 'normal', lifeMonths: cat.lifeMonths };
+  }
+  if (cat.mode === 'cleaning') {
+    return { quote, tenant: quote, landlord: 0, ratio: 1, pastLife: false, mode: 'cleaning_clause', lifeMonths: 0 };
   }
   if (cat.mode === 'fixed' || cat.lifeMonths <= 0) {
     return { quote, tenant: quote, landlord: 0, ratio: 1, pastLife: false, mode: 'fixed', lifeMonths: 0 };
@@ -1104,12 +1182,18 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     msgEl.textContent = msg;
     undoBtn.hidden = !showUndo;
     bar.hidden = false;
+    try { if (typeof bar.showPopover === 'function') bar.showPopover(); } catch {}
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
+      try { if (typeof bar.hidePopover === 'function') bar.hidePopover(); } catch {}
       bar.hidden = true;
       undoBtn.hidden = true;
       undoBackup = null;
-    }, showUndo ? 4200 : 1800);
+    }, showUndo ? 5000 : 1800);
+  }
+
+  function snapshotState() {
+    return { schemaVersion: 1, years: state.years, months: state.months, items: state.items.map(x => ({ ...x })) };
   }
 
   function totalMonths() {
@@ -1124,7 +1208,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       readout.textContent = t.curveResidualOneYen;
     } else {
       const pct = ((72 - m) / 72) * 100;
-      readout.textContent = pct.toFixed(1) + '%';
+      readout.textContent = `${t.curveResidualPrefix} ${pct.toFixed(1)}%`;
     }
     const clamped = Math.min(96, Math.max(0, m));
     const x = 28 + (clamped / 96) * (342 - 28);
@@ -1147,6 +1231,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
   function basisText(res, t, lang) {
     if (res.quote === 0) return lang === 'ja' ? '請求額 ¥0' : '¥0 quoted';
+    if (res.mode === 'cleaning_normal') return lang === 'ja' ? '通常清掃・特約なければ貸主負担 (0%)' : 'Normal cleaning (0% unless valid clause)';
+    if (res.mode === 'cleaning_clause') return lang === 'ja' ? '有効な特約・汚損あり (100%)' : 'Special clause / heavy dirt (100%)';
     if (res.mode === 'normal') return lang === 'ja' ? '通常損耗・経年変化 (借主 0%)' : 'Normal wear (Tenant 0%)';
     if (res.mode === 'fixed') return lang === 'ja' ? '経過年数考慮なし (100%)' : 'No depreciation (100%)';
     const lifeYr = Math.round(res.lifeMonths / 12);
@@ -1179,6 +1265,16 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     el('totalTenant').textContent = formatYen(totalTenant);
     el('totalLandlord').textContent = formatYen(totalLandlord);
     el('totalQuoted').textContent = formatYen(totalQuoted);
+    const badge = el('savedRateBadge');
+    if (badge) {
+      if (totalQuoted > 0 && totalLandlord > 0) {
+        const pct = Math.round((totalLandlord / totalQuoted) * 100);
+        badge.textContent = `-${pct}% ${t.savedRateSuffix}`;
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+    }
 
     for (const { item, res } of rows) {
       const rowNode = el('itemsList').querySelector(`[data-item-id="${item.id}"]`);
@@ -1252,16 +1348,25 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       catSel.value = item.category;
       catWrap.append(catSpan, catSel);
 
-      const causeWrap = document.createElement('label');
+      const causeWrap = document.createElement('div');
       causeWrap.className = 'field-stack';
       const causeSpan = document.createElement('span');
       causeSpan.textContent = t.causeLabel;
-      const causeSel = document.createElement('select');
-      causeSel.dataset.field = 'cause';
-      causeSel.add(new Option(t.causeTenant, 'tenant'));
-      causeSel.add(new Option(t.causeNormal, 'normal'));
-      causeSel.value = item.cause;
-      causeWrap.append(causeSpan, causeSel);
+      const causeGroup = document.createElement('div');
+      causeGroup.className = 'cause-toggle';
+      causeGroup.setAttribute('role', 'group');
+      causeGroup.setAttribute('aria-label', t.causeLabel);
+      for (const [val, text] of [['tenant', t.causeTenant], ['normal', t.causeNormal]]) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cause-btn';
+        btn.dataset.action = 'cause';
+        btn.dataset.cause = val;
+        btn.setAttribute('aria-pressed', String(item.cause === val));
+        btn.textContent = text;
+        causeGroup.append(btn);
+      }
+      causeWrap.append(causeSpan, causeGroup);
 
       const quoteWrap = document.createElement('label');
       quoteWrap.className = 'field-stack';
@@ -1271,7 +1376,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       quoteInput.type = 'number';
       quoteInput.min = '0';
       quoteInput.max = '99999999';
-      quoteInput.step = '100';
+      quoteInput.step = '1';
       quoteInput.inputMode = 'numeric';
       quoteInput.value = String(item.quote);
       quoteInput.dataset.field = 'quote';
@@ -1389,6 +1494,18 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     return lines.join('\n');
   }
 
+  function fitCanvasText(ctx, text, maxWidth) {
+    if (ctx.measureText(text).width <= maxWidth) return text;
+    let lo = 0;
+    let hi = text.length;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (ctx.measureText(text.slice(0, mid) + '…').width <= maxWidth) lo = mid;
+      else hi = mid - 1;
+    }
+    return text.slice(0, Math.max(1, lo)) + '…';
+  }
+
   function exportSummaryPng() {
     const lang = currentLang();
     const t = messages[lang];
@@ -1396,7 +1513,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     const width = 880;
     const headerH = 148;
     const rowH = 68;
-    const footerH = 152;
+    const footerH = 160;
     const height = headerH + rows.length * rowH + footerH;
     const canvas = document.createElement('canvas');
     canvas.width = width;
@@ -1417,52 +1534,71 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
     ctx.fillStyle = '#2c382f';
     ctx.font = 'bold 28px system-ui, sans-serif';
-    ctx.fillText(t.appTitle, 56, 80);
+    ctx.fillText(t.appTitle, 56, 80, width - 112);
 
     ctx.fillStyle = '#59655c';
     ctx.font = '18px system-ui, sans-serif';
     const durText = lang === 'ja'
       ? `居住期間: ${state.years}年${state.months}ヶ月  |  ${t.regionBadge}`
       : `Residency: ${state.years}y ${state.months}m  |  ${t.regionBadge}`;
-    ctx.fillText(durText, 56, 114);
+    ctx.fillText(durText, 56, 114, width - 112);
 
     let y = headerH;
     rows.forEach(({ item, res }, idx) => {
       ctx.fillStyle = idx % 2 === 0 ? '#f5f3ec' : '#fffef9';
       ctx.fillRect(52, y, width - 104, rowH - 8);
-      ctx.fillStyle = '#2c382f';
-      ctx.font = 'bold 18px system-ui, sans-serif';
-      const title = (item.label.trim() || t[CATEGORIES[item.category].labelKey]).slice(0, 34);
-      ctx.fillText(`${idx + 1}. ${title}`, 68, y + 26);
-
-      ctx.fillStyle = '#59655c';
-      ctx.font = '15px system-ui, sans-serif';
-      ctx.fillText(basisText(res, t, lang), 68, y + 49);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#345747';
       ctx.font = 'bold 20px system-ui, sans-serif';
-      ctx.fillText(`${t.tenantPayLabel}: ${formatYen(res.tenant)}`, width - 68, y + 27);
+      const rightTop = `${t.tenantPayLabel}: ${formatYen(res.tenant)}`;
+      const rightTopW = ctx.measureText(rightTop).width;
+      ctx.fillText(rightTop, width - 68, y + 27);
+
       ctx.fillStyle = '#59655c';
       ctx.font = '15px system-ui, sans-serif';
-      ctx.fillText(`${t.quoteLabel}: ${formatYen(res.quote)}`, width - 68, y + 49);
+      const rightSub = `${t.quoteLabel}: ${formatYen(res.quote)}`;
+      const rightSubW = ctx.measureText(rightSub).width;
+      ctx.fillText(rightSub, width - 68, y + 49);
       ctx.textAlign = 'left';
+
+      const maxLeftTopW = Math.max(180, width - 136 - rightTopW - 20);
+      const maxLeftSubW = Math.max(180, width - 136 - rightSubW - 20);
+
+      ctx.fillStyle = '#2c382f';
+      ctx.font = 'bold 18px system-ui, sans-serif';
+      const rawTitle = `${idx + 1}. ${item.label.trim() || t[CATEGORIES[item.category].labelKey]}`;
+      ctx.fillText(fitCanvasText(ctx, rawTitle, maxLeftTopW), 68, y + 26, maxLeftTopW);
+
+      ctx.fillStyle = '#59655c';
+      ctx.font = '15px system-ui, sans-serif';
+      ctx.fillText(fitCanvasText(ctx, basisText(res, t, lang), maxLeftSubW), 68, y + 49, maxLeftSubW);
       y += rowH;
     });
 
     y += 14;
     ctx.fillStyle = '#e6ece8';
-    ctx.fillRect(52, y, width - 104, 72);
+    ctx.fillRect(52, y, width - 104, 78);
     ctx.fillStyle = '#2c382f';
-    ctx.font = 'bold 20px system-ui, sans-serif';
-    ctx.fillText(`${t.totalTenantLabel}: ${formatYen(totalTenant)}`, 72, y + 32);
+    ctx.font = 'bold 21px system-ui, sans-serif';
+    ctx.fillText(`${t.totalTenantLabel}: ${formatYen(totalTenant)}`, 72, y + 34, width - 310);
+
+    if (totalQuoted > 0 && totalLandlord > 0) {
+      const savedPct = Math.round((totalLandlord / totalQuoted) * 100);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#345747';
+      ctx.font = 'bold 21px system-ui, sans-serif';
+      ctx.fillText(`-${savedPct}% ${t.savedRateSuffix}`, width - 72, y + 34);
+      ctx.textAlign = 'left';
+    }
+
     ctx.font = '17px system-ui, sans-serif';
     ctx.fillStyle = '#59655c';
-    ctx.fillText(`${t.totalLandlordLabel}: ${formatYen(totalLandlord)}   |   ${t.totalQuotedLabel}: ${formatYen(totalQuoted)}`, 72, y + 58);
+    ctx.fillText(`${t.totalLandlordLabel}: ${formatYen(totalLandlord)}   |   ${t.totalQuotedLabel}: ${formatYen(totalQuoted)}`, 72, y + 62, width - 144);
 
     ctx.fillStyle = '#59655c';
     ctx.font = '14px system-ui, sans-serif';
-    ctx.fillText(t.disclaimerTitle, 52, height - 46);
+    ctx.fillText(t.disclaimerTitle, 52, height - 44, width - 104);
 
     const dataUrl = canvas.toDataURL('image/png');
     const a = document.createElement('a');
@@ -1501,14 +1637,35 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   window.addEventListener('languagechange', () => { if (!choice) translate(); });
   el('help').onclick = () => dialog.showModal();
 
+  function clampInput(inputEl, min, max, forceSync) {
+    const raw = inputEl.value.trim();
+    const num = Math.max(min, Math.min(max, Math.round(Number(raw) || 0)));
+    if (forceSync || (raw !== '' && String(num) !== raw)) {
+      inputEl.value = String(num);
+    }
+    return num;
+  }
+
   el('yearsInput').addEventListener('input', e => {
-    state.years = Math.max(0, Math.min(50, Math.round(Number(e.target.value) || 0)));
+    state.years = clampInput(e.target, 0, 50, false);
+    persistState();
+    renderCurve();
+    renderSummary();
+  });
+  el('yearsInput').addEventListener('blur', e => {
+    state.years = clampInput(e.target, 0, 50, true);
     persistState();
     renderCurve();
     renderSummary();
   });
   el('monthsInput').addEventListener('input', e => {
-    state.months = Math.max(0, Math.min(11, Math.round(Number(e.target.value) || 0)));
+    state.months = clampInput(e.target, 0, 11, false);
+    persistState();
+    renderCurve();
+    renderSummary();
+  });
+  el('monthsInput').addEventListener('blur', e => {
+    state.months = clampInput(e.target, 0, 11, true);
     persistState();
     renderCurve();
     renderSummary();
@@ -1532,8 +1689,19 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     if (field === 'label') {
       item.label = e.target.value.slice(0, 80);
     } else if (field === 'quote') {
-      item.quote = Math.max(0, Math.min(99999999, Math.round(Number(e.target.value) || 0)));
+      item.quote = clampInput(e.target, 0, 99999999, false);
     }
+    persistState();
+    renderSummary();
+  });
+
+  el('itemsList').addEventListener('focusout', e => {
+    if (e.target.dataset.field !== 'quote') return;
+    const rowEl = e.target.closest('[data-item-id]');
+    if (!rowEl) return;
+    const item = state.items.find(x => x.id === Number(rowEl.dataset.itemId));
+    if (!item) return;
+    item.quote = clampInput(e.target, 0, 99999999, true);
     persistState();
     renderSummary();
   });
@@ -1546,14 +1714,33 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     const field = e.target.dataset.field;
     if (field === 'category' && Object.hasOwn(CATEGORIES, e.target.value)) {
       item.category = e.target.value;
-    } else if (field === 'cause' && (e.target.value === 'tenant' || e.target.value === 'normal')) {
-      item.cause = e.target.value;
+      if (item.category === 'cleaning' && item.cause !== 'normal') {
+        item.cause = 'normal';
+        for (const btn of rowEl.querySelectorAll('[data-action="cause"]')) {
+          btn.setAttribute('aria-pressed', String(btn.dataset.cause === 'normal'));
+        }
+      }
     }
     persistState();
     renderSummary();
   });
 
   el('itemsList').addEventListener('click', e => {
+    const causeBtn = e.target.closest('[data-action="cause"]');
+    if (causeBtn) {
+      const rowEl = causeBtn.closest('[data-item-id]');
+      if (!rowEl) return;
+      const item = state.items.find(x => x.id === Number(rowEl.dataset.itemId));
+      const nextCause = causeBtn.dataset.cause;
+      if (!item || (nextCause !== 'tenant' && nextCause !== 'normal')) return;
+      item.cause = nextCause;
+      for (const btn of rowEl.querySelectorAll('[data-action="cause"]')) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.cause === nextCause));
+      }
+      persistState();
+      renderSummary();
+      return;
+    }
     const btn = e.target.closest('[data-action="remove"]');
     if (!btn || state.items.length <= 1) return;
     const rowEl = btn.closest('[data-item-id]');
@@ -1572,16 +1759,17 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   };
 
   el('loadSample').onclick = () => {
+    undoBackup = snapshotState();
     state = sampleState(currentLang());
     nextRowId = state.items.reduce((m, r) => Math.max(m, r.id), 0) + 1;
     persistState();
     syncDurationInputs();
     renderItems();
-    showToast(messages[currentLang()].toastSampleLoaded, false);
+    showToast(messages[currentLang()].toastSampleLoaded, true);
   };
 
   el('resetAll').onclick = () => {
-    undoBackup = { schemaVersion: 1, years: state.years, months: state.months, items: state.items.map(x => ({ ...x })) };
+    undoBackup = snapshotState();
     state = defaultState();
     nextRowId = 2;
     persistState();
@@ -1618,7 +1806,9 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         await navigator.share({ title: t.appTitle, url });
         ok = true;
       }
-    } catch {}
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
     if (!ok) {
       ok = await copyTextSafe(url);
       showToast(ok ? t.toastLinkCopied : t.toastShareFailed, false);

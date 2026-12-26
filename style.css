@@ -72,19 +72,16 @@ header {
   gap: 8px;
   align-items: center;
 }
-.scope-row {
-  display: flex;
-  align-items: center;
-}
 .region-badge {
   display: inline-block;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  padding: 3px 10px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
+  white-space: nowrap;
 }
 button, select, input, #offline {
   font: inherit;
@@ -181,15 +178,23 @@ button:active { filter: brightness(0.92); }
 }
 .curve-readout-wrap {
   margin-inline-start: auto;
-  min-width: 8.5rem;
   text-align: right;
+  max-width: 100%;
 }
 #curveReadout {
   display: inline-block;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   color: var(--accent);
-  font-size: 0.96rem;
+  font-size: 0.94rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .curve-readout-wrap {
+    margin-inline-start: 0;
+    flex-basis: 100%;
+    text-align: left;
+  }
 }
 
 .curve-box {
@@ -197,10 +202,17 @@ button:active { filter: brightness(0.92); }
   border-radius: 12px;
   padding: 10px 12px 8px;
 }
+.curve-caption-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
 .curve-caption {
   font-size: 0.8rem;
   color: var(--soft);
-  margin-bottom: 4px;
 }
 #curveSvg {
   width: 100%;
@@ -276,13 +288,24 @@ button:active { filter: brightness(0.92); }
   color: var(--ink);
 }
 
+.saved-rate-badge {
+  display: inline-block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.saved-rate-badge[hidden] { display: none; }
+
 .action-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 .action-row button {
-  flex: 1 1 10.5rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -291,12 +314,20 @@ button:active { filter: brightness(0.92); }
   font-weight: 600;
 }
 .btn-primary {
+  flex: 1.4 1 11rem;
   background: var(--accent);
   color: #fff;
 }
 .btn-secondary {
+  flex: 1 1 9.5rem;
   background: var(--control);
   color: var(--ink);
+}
+.btn-ghost {
+  flex: 0.8 1 7.5rem;
+  background: transparent;
+  color: var(--soft);
+  border: 1px solid var(--line);
 }
 
 .items-list {
@@ -340,13 +371,44 @@ button:active { filter: brightness(0.92); }
 }
 .item-fields {
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr;
+  grid-template-columns: 1.45fr 1.25fr 0.9fr;
   gap: 8px;
 }
-@media (max-width: 640px) {
+@media (max-width: 680px) {
   .item-fields {
     grid-template-columns: 1fr;
   }
+}
+.cause-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 3px;
+}
+.cause-btn {
+  min-height: 44px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: calc(var(--radius) - 3px);
+  background: transparent;
+  color: var(--soft);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cause-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+.cause-btn[data-cause="normal"][aria-pressed="true"] {
+  background: var(--ink);
+  color: #fffef9;
 }
 .field-stack {
   display: flex;
@@ -426,8 +488,9 @@ button:active { filter: brightness(0.92); }
 
 .toast-bar {
   position: fixed;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  left: 50%;
+  inset: auto auto max(16px, env(safe-area-inset-bottom)) 50%;
+  margin: 0;
+  border: 0;
   transform: translateX(-50%);
   z-index: 40;
   background: var(--ink);
@@ -443,9 +506,9 @@ button:active { filter: brightness(0.92); }
 }
 .toast-bar[hidden] { display: none; }
 .toast-undo {
-  min-height: 36px;
+  min-height: 44px;
   min-width: 44px;
-  padding: 4px 10px;
+  padding: 6px 12px;
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);

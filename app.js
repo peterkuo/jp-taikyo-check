@@ -8,7 +8,8 @@ const CATEGORIES = {
   equipment_6y:  { lifeMonths: 72,  mode: 'depreciate', labelKey: 'catEquipment6' },
   sink_5y:       { lifeMonths: 60,  mode: 'depreciate', labelKey: 'catSink5' },
   fixture_15y:   { lifeMonths: 180, mode: 'depreciate', labelKey: 'catFixture15' },
-  tategu_0y:     { lifeMonths: 0,   mode: 'fixed',      labelKey: 'catTategu0' }
+  tategu_0y:     { lifeMonths: 0,   mode: 'fixed',      labelKey: 'catTategu0' },
+  cleaning:      { lifeMonths: 0,   mode: 'cleaning',   labelKey: 'catCleaning' }
 };
 
 function computeSplit(quoteInput, totalMonthsInput, categoryId, cause) {
@@ -20,7 +21,10 @@ function computeSplit(quoteInput, totalMonthsInput, categoryId, cause) {
     return { quote: 0, tenant: 0, landlord: 0, ratio: 0, pastLife: false, mode: cat.mode, lifeMonths: cat.lifeMonths };
   }
   if (cause === 'normal') {
-    return { quote, tenant: 0, landlord: quote, ratio: 0, pastLife: false, mode: 'normal', lifeMonths: cat.lifeMonths };
+    return { quote, tenant: 0, landlord: quote, ratio: 0, pastLife: false, mode: cat.mode === 'cleaning' ? 'cleaning_normal' : 'normal', lifeMonths: cat.lifeMonths };
+  }
+  if (cat.mode === 'cleaning') {
+    return { quote, tenant: quote, landlord: 0, ratio: 1, pastLife: false, mode: 'cleaning_clause', lifeMonths: 0 };
   }
   if (cat.mode === 'fixed' || cat.lifeMonths <= 0) {
     return { quote, tenant: quote, landlord: 0, ratio: 1, pastLife: false, mode: 'fixed', lifeMonths: 0 };
@@ -167,12 +171,18 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     msgEl.textContent = msg;
     undoBtn.hidden = !showUndo;
     bar.hidden = false;
+    try { if (typeof bar.showPopover === 'function') bar.showPopover(); } catch {}
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
+      try { if (typeof bar.hidePopover === 'function') bar.hidePopover(); } catch {}
       bar.hidden = true;
       undoBtn.hidden = true;
       undoBackup = null;
-    }, showUndo ? 4200 : 1800);
+    }, showUndo ? 5000 : 1800);
+  }
+
+  function snapshotState() {
+    return { schemaVersion: 1, years: state.years, months: state.months, items: state.items.map(x => ({ ...x })) };
   }
 
   function totalMonths() {
@@ -187,7 +197,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       readout.textContent = t.curveResidualOneYen;
     } else {
       const pct = ((72 - m) / 72) * 100;
-      readout.textContent = pct.toFixed(1) + '%';
+      readout.textContent = `${t.curveResidualPrefix} ${pct.toFixed(1)}%`;
     }
     const clamped = Math.min(96, Math.max(0, m));
     const x = 28 + (clamped / 96) * (342 - 28);
@@ -210,6 +220,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
   function basisText(res, t, lang) {
     if (res.quote === 0) return lang === 'ja' ? '請求額 ¥0' : '¥0 quoted';
+    if (res.mode === 'cleaning_normal') return lang === 'ja' ? '通常清掃・特約なければ貸主負担 (0%)' : 'Normal cleaning (0% unless valid clause)';
+    if (res.mode === 'cleaning_clause') return lang === 'ja' ? '有効な特約・汚損あり (100%)' : 'Special clause / heavy dirt (100%)';
     if (res.mode === 'normal') return lang === 'ja' ? '通常損耗・経年変化 (借主 0%)' : 'Normal wear (Tenant 0%)';
     if (res.mode === 'fixed') return lang === 'ja' ? '経過年数考慮なし (100%)' : 'No depreciation (100%)';
     const lifeYr = Math.round(res.lifeMonths / 12);
@@ -242,6 +254,16 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     el('totalTenant').textContent = formatYen(totalTenant);
     el('totalLandlord').textContent = formatYen(totalLandlord);
     el('totalQuoted').textContent = formatYen(totalQuoted);
+    const badge = el('savedRateBadge');
+    if (badge) {
+      if (totalQuoted > 0 && totalLandlord > 0) {
+        const pct = Math.round((totalLandlord / totalQuoted) * 100);
+        badge.textContent = `-${pct}% ${t.savedRateSuffix}`;
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+    }
 
     for (const { item, res } of rows) {
       const rowNode = el('itemsList').querySelector(`[data-item-id="${item.id}"]`);
@@ -315,16 +337,25 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       catSel.value = item.category;
       catWrap.append(catSpan, catSel);
 
-      const causeWrap = document.createElement('label');
+      const causeWrap = document.createElement('div');
       causeWrap.className = 'field-stack';
       const causeSpan = document.createElement('span');
       causeSpan.textContent = t.causeLabel;
-      const causeSel = document.createElement('select');
-      causeSel.dataset.field = 'cause';
-      causeSel.add(new Option(t.causeTenant, 'tenant'));
-      causeSel.add(new Option(t.causeNormal, 'normal'));
-      causeSel.value = item.cause;
-      causeWrap.append(causeSpan, causeSel);
+      const causeGroup = document.createElement('div');
+      causeGroup.className = 'cause-toggle';
+      causeGroup.setAttribute('role', 'group');
+      causeGroup.setAttribute('aria-label', t.causeLabel);
+      for (const [val, text] of [['tenant', t.causeTenant], ['normal', t.causeNormal]]) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cause-btn';
+        btn.dataset.action = 'cause';
+        btn.dataset.cause = val;
+        btn.setAttribute('aria-pressed', String(item.cause === val));
+        btn.textContent = text;
+        causeGroup.append(btn);
+      }
+      causeWrap.append(causeSpan, causeGroup);
 
       const quoteWrap = document.createElement('label');
       quoteWrap.className = 'field-stack';
@@ -334,7 +365,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       quoteInput.type = 'number';
       quoteInput.min = '0';
       quoteInput.max = '99999999';
-      quoteInput.step = '100';
+      quoteInput.step = '1';
       quoteInput.inputMode = 'numeric';
       quoteInput.value = String(item.quote);
       quoteInput.dataset.field = 'quote';
@@ -452,6 +483,18 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     return lines.join('\n');
   }
 
+  function fitCanvasText(ctx, text, maxWidth) {
+    if (ctx.measureText(text).width <= maxWidth) return text;
+    let lo = 0;
+    let hi = text.length;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (ctx.measureText(text.slice(0, mid) + '…').width <= maxWidth) lo = mid;
+      else hi = mid - 1;
+    }
+    return text.slice(0, Math.max(1, lo)) + '…';
+  }
+
   function exportSummaryPng() {
     const lang = currentLang();
     const t = messages[lang];
@@ -459,7 +502,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     const width = 880;
     const headerH = 148;
     const rowH = 68;
-    const footerH = 152;
+    const footerH = 160;
     const height = headerH + rows.length * rowH + footerH;
     const canvas = document.createElement('canvas');
     canvas.width = width;
@@ -480,52 +523,71 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
     ctx.fillStyle = '#2c382f';
     ctx.font = 'bold 28px system-ui, sans-serif';
-    ctx.fillText(t.appTitle, 56, 80);
+    ctx.fillText(t.appTitle, 56, 80, width - 112);
 
     ctx.fillStyle = '#59655c';
     ctx.font = '18px system-ui, sans-serif';
     const durText = lang === 'ja'
       ? `居住期間: ${state.years}年${state.months}ヶ月  |  ${t.regionBadge}`
       : `Residency: ${state.years}y ${state.months}m  |  ${t.regionBadge}`;
-    ctx.fillText(durText, 56, 114);
+    ctx.fillText(durText, 56, 114, width - 112);
 
     let y = headerH;
     rows.forEach(({ item, res }, idx) => {
       ctx.fillStyle = idx % 2 === 0 ? '#f5f3ec' : '#fffef9';
       ctx.fillRect(52, y, width - 104, rowH - 8);
-      ctx.fillStyle = '#2c382f';
-      ctx.font = 'bold 18px system-ui, sans-serif';
-      const title = (item.label.trim() || t[CATEGORIES[item.category].labelKey]).slice(0, 34);
-      ctx.fillText(`${idx + 1}. ${title}`, 68, y + 26);
-
-      ctx.fillStyle = '#59655c';
-      ctx.font = '15px system-ui, sans-serif';
-      ctx.fillText(basisText(res, t, lang), 68, y + 49);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#345747';
       ctx.font = 'bold 20px system-ui, sans-serif';
-      ctx.fillText(`${t.tenantPayLabel}: ${formatYen(res.tenant)}`, width - 68, y + 27);
+      const rightTop = `${t.tenantPayLabel}: ${formatYen(res.tenant)}`;
+      const rightTopW = ctx.measureText(rightTop).width;
+      ctx.fillText(rightTop, width - 68, y + 27);
+
       ctx.fillStyle = '#59655c';
       ctx.font = '15px system-ui, sans-serif';
-      ctx.fillText(`${t.quoteLabel}: ${formatYen(res.quote)}`, width - 68, y + 49);
+      const rightSub = `${t.quoteLabel}: ${formatYen(res.quote)}`;
+      const rightSubW = ctx.measureText(rightSub).width;
+      ctx.fillText(rightSub, width - 68, y + 49);
       ctx.textAlign = 'left';
+
+      const maxLeftTopW = Math.max(180, width - 136 - rightTopW - 20);
+      const maxLeftSubW = Math.max(180, width - 136 - rightSubW - 20);
+
+      ctx.fillStyle = '#2c382f';
+      ctx.font = 'bold 18px system-ui, sans-serif';
+      const rawTitle = `${idx + 1}. ${item.label.trim() || t[CATEGORIES[item.category].labelKey]}`;
+      ctx.fillText(fitCanvasText(ctx, rawTitle, maxLeftTopW), 68, y + 26, maxLeftTopW);
+
+      ctx.fillStyle = '#59655c';
+      ctx.font = '15px system-ui, sans-serif';
+      ctx.fillText(fitCanvasText(ctx, basisText(res, t, lang), maxLeftSubW), 68, y + 49, maxLeftSubW);
       y += rowH;
     });
 
     y += 14;
     ctx.fillStyle = '#e6ece8';
-    ctx.fillRect(52, y, width - 104, 72);
+    ctx.fillRect(52, y, width - 104, 78);
     ctx.fillStyle = '#2c382f';
-    ctx.font = 'bold 20px system-ui, sans-serif';
-    ctx.fillText(`${t.totalTenantLabel}: ${formatYen(totalTenant)}`, 72, y + 32);
+    ctx.font = 'bold 21px system-ui, sans-serif';
+    ctx.fillText(`${t.totalTenantLabel}: ${formatYen(totalTenant)}`, 72, y + 34, width - 310);
+
+    if (totalQuoted > 0 && totalLandlord > 0) {
+      const savedPct = Math.round((totalLandlord / totalQuoted) * 100);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#345747';
+      ctx.font = 'bold 21px system-ui, sans-serif';
+      ctx.fillText(`-${savedPct}% ${t.savedRateSuffix}`, width - 72, y + 34);
+      ctx.textAlign = 'left';
+    }
+
     ctx.font = '17px system-ui, sans-serif';
     ctx.fillStyle = '#59655c';
-    ctx.fillText(`${t.totalLandlordLabel}: ${formatYen(totalLandlord)}   |   ${t.totalQuotedLabel}: ${formatYen(totalQuoted)}`, 72, y + 58);
+    ctx.fillText(`${t.totalLandlordLabel}: ${formatYen(totalLandlord)}   |   ${t.totalQuotedLabel}: ${formatYen(totalQuoted)}`, 72, y + 62, width - 144);
 
     ctx.fillStyle = '#59655c';
     ctx.font = '14px system-ui, sans-serif';
-    ctx.fillText(t.disclaimerTitle, 52, height - 46);
+    ctx.fillText(t.disclaimerTitle, 52, height - 44, width - 104);
 
     const dataUrl = canvas.toDataURL('image/png');
     const a = document.createElement('a');
@@ -564,14 +626,35 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   window.addEventListener('languagechange', () => { if (!choice) translate(); });
   el('help').onclick = () => dialog.showModal();
 
+  function clampInput(inputEl, min, max, forceSync) {
+    const raw = inputEl.value.trim();
+    const num = Math.max(min, Math.min(max, Math.round(Number(raw) || 0)));
+    if (forceSync || (raw !== '' && String(num) !== raw)) {
+      inputEl.value = String(num);
+    }
+    return num;
+  }
+
   el('yearsInput').addEventListener('input', e => {
-    state.years = Math.max(0, Math.min(50, Math.round(Number(e.target.value) || 0)));
+    state.years = clampInput(e.target, 0, 50, false);
+    persistState();
+    renderCurve();
+    renderSummary();
+  });
+  el('yearsInput').addEventListener('blur', e => {
+    state.years = clampInput(e.target, 0, 50, true);
     persistState();
     renderCurve();
     renderSummary();
   });
   el('monthsInput').addEventListener('input', e => {
-    state.months = Math.max(0, Math.min(11, Math.round(Number(e.target.value) || 0)));
+    state.months = clampInput(e.target, 0, 11, false);
+    persistState();
+    renderCurve();
+    renderSummary();
+  });
+  el('monthsInput').addEventListener('blur', e => {
+    state.months = clampInput(e.target, 0, 11, true);
     persistState();
     renderCurve();
     renderSummary();
@@ -595,8 +678,19 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     if (field === 'label') {
       item.label = e.target.value.slice(0, 80);
     } else if (field === 'quote') {
-      item.quote = Math.max(0, Math.min(99999999, Math.round(Number(e.target.value) || 0)));
+      item.quote = clampInput(e.target, 0, 99999999, false);
     }
+    persistState();
+    renderSummary();
+  });
+
+  el('itemsList').addEventListener('focusout', e => {
+    if (e.target.dataset.field !== 'quote') return;
+    const rowEl = e.target.closest('[data-item-id]');
+    if (!rowEl) return;
+    const item = state.items.find(x => x.id === Number(rowEl.dataset.itemId));
+    if (!item) return;
+    item.quote = clampInput(e.target, 0, 99999999, true);
     persistState();
     renderSummary();
   });
@@ -609,14 +703,33 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     const field = e.target.dataset.field;
     if (field === 'category' && Object.hasOwn(CATEGORIES, e.target.value)) {
       item.category = e.target.value;
-    } else if (field === 'cause' && (e.target.value === 'tenant' || e.target.value === 'normal')) {
-      item.cause = e.target.value;
+      if (item.category === 'cleaning' && item.cause !== 'normal') {
+        item.cause = 'normal';
+        for (const btn of rowEl.querySelectorAll('[data-action="cause"]')) {
+          btn.setAttribute('aria-pressed', String(btn.dataset.cause === 'normal'));
+        }
+      }
     }
     persistState();
     renderSummary();
   });
 
   el('itemsList').addEventListener('click', e => {
+    const causeBtn = e.target.closest('[data-action="cause"]');
+    if (causeBtn) {
+      const rowEl = causeBtn.closest('[data-item-id]');
+      if (!rowEl) return;
+      const item = state.items.find(x => x.id === Number(rowEl.dataset.itemId));
+      const nextCause = causeBtn.dataset.cause;
+      if (!item || (nextCause !== 'tenant' && nextCause !== 'normal')) return;
+      item.cause = nextCause;
+      for (const btn of rowEl.querySelectorAll('[data-action="cause"]')) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.cause === nextCause));
+      }
+      persistState();
+      renderSummary();
+      return;
+    }
     const btn = e.target.closest('[data-action="remove"]');
     if (!btn || state.items.length <= 1) return;
     const rowEl = btn.closest('[data-item-id]');
@@ -635,16 +748,17 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   };
 
   el('loadSample').onclick = () => {
+    undoBackup = snapshotState();
     state = sampleState(currentLang());
     nextRowId = state.items.reduce((m, r) => Math.max(m, r.id), 0) + 1;
     persistState();
     syncDurationInputs();
     renderItems();
-    showToast(messages[currentLang()].toastSampleLoaded, false);
+    showToast(messages[currentLang()].toastSampleLoaded, true);
   };
 
   el('resetAll').onclick = () => {
-    undoBackup = { schemaVersion: 1, years: state.years, months: state.months, items: state.items.map(x => ({ ...x })) };
+    undoBackup = snapshotState();
     state = defaultState();
     nextRowId = 2;
     persistState();
@@ -681,7 +795,9 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         await navigator.share({ title: t.appTitle, url });
         ok = true;
       }
-    } catch {}
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
     if (!ok) {
       ok = await copyTextSafe(url);
       showToast(ok ? t.toastLinkCopied : t.toastShareFailed, false);

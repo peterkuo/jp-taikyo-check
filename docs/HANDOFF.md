@@ -65,3 +65,12 @@ node tools/publish-app.mjs jp-taikyo-check --publish --queue
 - **正式網址 / Pages**：[https://peterkuo.github.io/jp-taikyo-check/](https://peterkuo.github.io/jp-taikyo-check/)（`main` / `/` 已啟用）
 - **交付版本**：`v001`（程式提交 `66d4d329559197d5e7cc3cf2b71b391634f86169`，純交接紀錄不升版）
 - **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
+
+## v002 評審團意見修繕（2026-12-26）
+- **版號**：`v002`（已由 `node tools/prepare-preview.mjs` 編版並重建 `offline.html`）。
+- **核心改動（依 `docs/REVIEW.md` Top 3 與 5 項漏洞 + R098/R099/R100）**：
+  1. **順向流程重排**：將 `.summary-card` 移至 `.items-card` 下方（居住期間 → 修繕明細 → 適正負担額與匯出），移除頂部 `.scope-row` 並整合至曲線區標題列，為 `#curveReadout` 補上明確主詞（`残存価値（6年基準）` / `Residual (6y curve)`）並修正窄螢幕換行；總結區新增減額率徽章（`-XX% 削減`）並拉開三顆匯出鈕視覺主次。
+  2. **一鍵責任歸屬切換**：將明細內「損耗区分」由 `<select>` 改為 1-tap 雙段切換鈕（`借主過失`｜`通常損耗 0%`，44px 觸控熱區）。
+  3. **Bug 修復與防誤觸**：表單超限值（年／月／請求額）即時回寫同步 DOM、報價 `step` 改為 `1` 支援含稅尾數、`#loadSample` 補齊 `undoBackup` 與 5 秒 Undo、`#toastBar` 升級為 `popover="manual"` Top Layer、`#shareLink` 忽略 `AbortError` 不再誤複製剪貼簿。
+  4. **法規分類與 PNG 升級**：新增 `cleaning`（ハウスクリーニング・特約確認，預設引導 0%）、釐清 `flooring` 文案與說明頁「壁紙一面／㎡、清潔費特約、實木地板」原則；`exportSummaryPng()` 以 `measureText` 自動截斷防碰撞並加入減額率顯示。
+- **驗證結果**：`node --test tools/verify.mjs` 20/20 PASS、`stability-lint.mjs --strict --show-info` 0 error/0 warn、`stability-smoke.mjs` 5/5 gates PASS。
