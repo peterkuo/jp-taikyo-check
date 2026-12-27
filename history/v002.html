@@ -1,0 +1,1861 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Japan Move-Out Check (JP) — Offline calculator for fair tenant vs landlord repair split under MLIT 6-year depreciation guidelines.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Japan Move-Out Check · 退去原状回復チェッカー">
+  <meta property="og:description" content="Calculate legally fair Japanese move-out repair splits with MLIT 6-year depreciation curves (¥1 residual after 6 years) and export a dispute summary card. 100% offline.">
+  <title>Japan Move-Out Check</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #2c382f;
+  --soft: #59655c;
+  --accent: #345747;
+  --accent-soft: #e6ece8;
+  --warn: #8b4726;
+  --line: #dcdbd0;
+  --control: #e5e5dc;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(32px, 5svh, 64px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 24px; }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+main {
+  width: min(100%, 46rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-inline-end: auto;
+  min-width: 0;
+}
+.title-group strong {
+  font-size: 1.15rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.meta-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+  font-size: 0.85rem;
+  color: var(--soft);
+  user-select: text;
+}
+.meta-line .byline {
+  opacity: 0.88;
+}
+.header-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.region-badge {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  white-space: nowrap;
+}
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+  border-radius: var(--radius);
+  touch-action: manipulation;
+}
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: 44px;
+  border: 0;
+  background: var(--control);
+  padding: 8px 12px;
+  cursor: pointer;
+}
+button:active { filter: brightness(0.92); }
+:focus-visible { outline: 3px solid #246454; outline-offset: 2px; }
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+#help {
+  font-weight: 700;
+  padding-inline: 14px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.card-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.preset-group, .items-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.chip-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.chip-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.chip-danger {
+  color: var(--warn);
+}
+
+.duration-inputs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.num-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+.num-field input {
+  width: 4.6rem;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.curve-readout-wrap {
+  margin-inline-start: auto;
+  text-align: right;
+  max-width: 100%;
+}
+#curveReadout {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--accent);
+  font-size: 0.94rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .curve-readout-wrap {
+    margin-inline-start: 0;
+    flex-basis: 100%;
+    text-align: left;
+  }
+}
+
+.curve-box {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 10px 12px 8px;
+}
+.curve-caption-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.curve-caption {
+  font-size: 0.8rem;
+  color: var(--soft);
+}
+#curveSvg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.grid-line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.curve-area {
+  fill: rgba(52, 87, 71, 0.11);
+}
+.curve-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.curve-guide {
+  stroke: var(--soft);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.curve-dot {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.axis-label {
+  fill: var(--soft);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 560px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.stat-box {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.stat-primary {
+  background: var(--accent-soft);
+}
+.stat-label {
+  font-size: 0.8rem;
+  color: var(--soft);
+}
+.stat-box output {
+  font-size: clamp(1.25rem, 3.2vw, 1.6rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.stat-primary output {
+  color: var(--accent);
+}
+.stat-saved output {
+  color: var(--ink);
+}
+
+.saved-rate-badge {
+  display: inline-block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.saved-rate-badge[hidden] { display: none; }
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.action-row button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.btn-primary {
+  flex: 1.4 1 11rem;
+  background: var(--accent);
+  color: #fff;
+}
+.btn-secondary {
+  flex: 1 1 9.5rem;
+  background: var(--control);
+  color: var(--ink);
+}
+.btn-ghost {
+  flex: 0.8 1 7.5rem;
+  background: transparent;
+  color: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.item-row {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.item-top {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.item-top input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.94rem;
+}
+.item-remove {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  background: transparent;
+  color: var(--soft);
+  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.item-fields {
+  display: grid;
+  grid-template-columns: 1.45fr 1.25fr 0.9fr;
+  gap: 8px;
+}
+@media (max-width: 680px) {
+  .item-fields {
+    grid-template-columns: 1fr;
+  }
+}
+.cause-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 3px;
+}
+.cause-btn {
+  min-height: 44px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: calc(var(--radius) - 3px);
+  background: transparent;
+  color: var(--soft);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cause-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+.cause-btn[data-cause="normal"][aria-pressed="true"] {
+  background: var(--ink);
+  color: #fffef9;
+}
+.field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--soft);
+}
+.field-stack select,
+.field-stack input[type="number"] {
+  width: 100%;
+  max-width: none;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.92rem;
+}
+.field-stack input[type="number"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.item-result {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+.item-split {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+.item-tenant strong {
+  color: var(--accent);
+}
+.item-basis {
+  font-size: 0.8rem;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.btn-add {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--bg);
+  border: 1px dashed var(--soft);
+  font-weight: 600;
+}
+
+.disclaimer-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 0.84rem;
+  color: var(--soft);
+  line-height: 1.55;
+}
+.disclaimer-box strong {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.disclaimer-box p {
+  margin: 0;
+}
+
+.toast-bar {
+  position: fixed;
+  inset: auto auto max(16px, env(safe-area-inset-bottom)) 50%;
+  margin: 0;
+  border: 0;
+  transform: translateX(-50%);
+  z-index: 40;
+  background: var(--ink);
+  color: #fffef9;
+  padding: 8px 14px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  max-width: calc(100vw - 24px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+}
+.toast-bar[hidden] { display: none; }
+.toast-undo {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+
+.fatal-banner {
+  background: #fdf3ee;
+  border: 1px solid var(--warn);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+.fatal-banner[hidden] { display: none; }
+
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d; }
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+h2 { margin: 0; }
+h3 { margin: 1.1rem 0 0.25rem; font-size: 0.98rem; }
+p { margin-top: 0.25rem; }
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none; }
+footer {
+  border-top: 1px solid #d3d3c9;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  font-size: 0.92rem;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--control); overflow-wrap: anywhere; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem; }
+#offline { overflow-wrap: anywhere; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--soft); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--control); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="title-group">
+        <strong id="appTitle" data-text="appTitle">退去原状回復チェッカー</strong>
+        <span class="meta-line" dir="ltr"><small id="version"></small><small class="beta-tag"> · Beta</small><small class="byline"> by TaiOne</small></span>
+      </div>
+      <div class="header-controls">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div id="fatalBanner" class="fatal-banner" role="alert" hidden>
+      <span data-text="errorFallback">Saved data could not be loaded cleanly.</span>
+      <button id="fatalReset" type="button" data-text="errorReset">Reset &amp; Reload</button>
+    </div>
+
+    <section class="card residency-card" aria-labelledby="residencyHeading">
+      <div class="card-head">
+        <h2 id="residencyHeading" data-text="residencyHeading">居住期間（経過年数）</h2>
+        <div class="preset-group">
+          <button id="preset2y" type="button" class="chip-btn" data-text="preset2y">2年</button>
+          <button id="preset4y" type="button" class="chip-btn" data-text="preset4y">4年</button>
+          <button id="preset6y" type="button" class="chip-btn" data-text="preset6y">6年以上</button>
+        </div>
+      </div>
+
+      <div class="duration-inputs">
+        <label class="num-field" for="yearsInput">
+          <input id="yearsInput" type="number" min="0" max="50" step="1" inputmode="numeric" value="3">
+          <span data-text="yearsLabel">年</span>
+        </label>
+        <label class="num-field" for="monthsInput">
+          <input id="monthsInput" type="number" min="0" max="11" step="1" inputmode="numeric" value="0">
+          <span data-text="monthsLabel">ヶ月</span>
+        </label>
+        <div class="curve-readout-wrap">
+          <output id="curveReadout" dir="ltr">50.0%</output>
+        </div>
+      </div>
+
+      <div class="curve-box">
+        <div class="curve-caption-row">
+          <div class="curve-caption" data-text="curveTitle">6年減価償却カーブ（壁紙クロス・CF等）</div>
+          <span class="region-badge" data-text="regionBadge">JP · 国交省ガイドライン準拠</span>
+        </div>
+        <svg id="curveSvg" viewBox="0 0 360 112" role="img" aria-label="6-year depreciation curve">
+          <line x1="28" y1="14" x2="342" y2="14" class="grid-line"/>
+          <line x1="28" y1="50" x2="342" y2="50" class="grid-line"/>
+          <line x1="28" y1="86" x2="342" y2="86" class="grid-line"/>
+          <line x1="28" y1="14" x2="28" y2="86" class="grid-line"/>
+          <line x1="145.75" y1="14" x2="145.75" y2="86" class="grid-line"/>
+          <line x1="263.5" y1="14" x2="263.5" y2="86" class="grid-line"/>
+          <polygon points="28,14 263.5,85 342,85 342,86 28,86" class="curve-area"/>
+          <polyline points="28,14 263.5,85 342,85" class="curve-line"/>
+          <line id="curveGuide" x1="145.75" y1="14" x2="145.75" y2="86" class="curve-guide"/>
+          <circle id="curveDot" cx="145.75" cy="49.5" r="5" class="curve-dot"/>
+          <text x="28" y="103" class="axis-label" data-text="curveAxisStart">0年 (100%)</text>
+          <text x="145.75" y="103" text-anchor="middle" class="axis-label" data-text="curveAxisMid">3年 (50%)</text>
+          <text x="263.5" y="103" text-anchor="middle" class="axis-label" data-text="curveAxisEnd">6年 (1円)</text>
+        </svg>
+      </div>
+    </section>
+
+    <section class="card items-card" aria-labelledby="itemsHeading">
+      <div class="card-head items-head">
+        <h2 id="itemsHeading" data-text="itemsHeading">修繕見積りの内訳</h2>
+        <div class="items-actions">
+          <button id="loadSample" type="button" class="chip-btn" data-text="loadSample">サンプル読込</button>
+          <button id="resetAll" type="button" class="chip-btn chip-danger" data-text="resetAll">リセット</button>
+        </div>
+      </div>
+      <div id="itemsList" class="items-list"></div>
+      <button id="addItem" type="button" class="btn-add">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span data-text="addItem">項目を追加</span>
+      </button>
+    </section>
+
+    <section class="card summary-card" aria-labelledby="summaryHeading">
+      <div class="card-head">
+        <h2 id="summaryHeading" data-text="summaryHeading">適正負担額サマリー</h2>
+        <span id="savedRateBadge" class="saved-rate-badge" dir="ltr" hidden></span>
+      </div>
+      <div class="summary-grid">
+        <div class="stat-box stat-primary">
+          <span class="stat-label" data-text="totalTenantLabel">借主負担の適正目安</span>
+          <output id="totalTenant" dir="ltr">¥0</output>
+        </div>
+        <div class="stat-box stat-saved">
+          <span class="stat-label" data-text="totalLandlordLabel">貸主負担・減額見込</span>
+          <output id="totalLandlord" dir="ltr">¥0</output>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label" data-text="totalQuotedLabel">請求総額</span>
+          <output id="totalQuoted" dir="ltr">¥0</output>
+        </div>
+      </div>
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">交渉用文面をコピー</span>
+        </button>
+        <button id="exportCard" type="button" class="btn-secondary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span data-text="exportCard">サマリー画像保存 (PNG)</span>
+        </button>
+        <button id="shareLink" type="button" class="btn-ghost">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span data-text="shareLink">共有リンク</span>
+        </button>
+      </div>
+    </section>
+
+    <aside id="disclaimerBox" class="disclaimer-box">
+      <strong data-text="disclaimerTitle">本機限定の参考試算（非公式・法的助言ではありません）</strong>
+      <p data-text="disclaimerBody"></p>
+    </aside>
+  </main>
+
+  <div id="toastBar" class="toast-bar" role="status" aria-live="polite" popover="manual" hidden>
+    <span id="toastMsg"></span>
+    <button id="undoReset" type="button" class="toast-undo" data-text="undo" hidden>元に戻す</button>
+  </div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">使い方</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <h3 data-text="helpRuleHeading">国交省ガイドラインの基本ルール</h3>
+    <p><strong data-text="helpRule1Lead"></strong> <span data-text="helpRule1Body"></span></p>
+    <p><strong data-text="helpRule2Lead"></strong> <span data-text="helpRule2Body"></span></p>
+    <p><strong data-text="helpRule4Lead"></strong> <span data-text="helpRule4Body"></span></p>
+    <p><strong data-text="helpRule3Lead"></strong> <span data-text="helpRule3Body"></span></p>
+    <h3 data-text="helpScopeHeading">適用範囲</h3>
+    <p data-text="helpScopeBody"></p>
+    <h3 data-text="disclaimerTitle">免責事項</h3>
+    <p data-text="disclaimerBody"></p>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=jp-taikyo-check&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v002';
+</script>
+<script>
+'use strict';
+
+// Class (A) region-restricted app (JP): complete Japanese (ja) + English (en) UI.
+// Unsupported browser languages safely fall back to English ('en').
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "Japan Move-Out Check",
+    "regionBadge": "JP · MLIT Guidelines",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "residencyHeading": "Residency Duration",
+    "yearsLabel": "Years",
+    "monthsLabel": "Months",
+    "preset2y": "2 yr",
+    "preset4y": "4 yr",
+    "preset6y": "6 yr+",
+    "curveTitle": "6-Year MLIT Depreciation Curve (Wallpaper / CF)",
+    "curveResidualPrefix": "Residual (6y curve)",
+    "curveResidualOneYen": "¥1 residual (6y curve · ≥6 yr)",
+    "curveAxisStart": "0y (100%)",
+    "curveAxisMid": "3y (50%)",
+    "curveAxisEnd": "6y (¥1)",
+    "itemsHeading": "Quoted Repair Items",
+    "loadSample": "Load Sample",
+    "addItem": "Add Item",
+    "itemLabelPlaceholder": "Location / note (e.g. Living room wall)",
+    "categoryLabel": "Category",
+    "causeLabel": "Cause",
+    "causeTenant": "Tenant Fault",
+    "causeNormal": "Normal Wear 0%",
+    "quoteLabel": "Quoted (JPY)",
+    "removeItem": "Remove item",
+    "tenantPayLabel": "Tenant Share",
+    "landlordPayLabel": "Landlord Share",
+    "catWallpaper": "Wallpaper / Cloth (6 yr → ¥1 · per wall/㎡)",
+    "catCushionFloor": "Cushion Floor / Carpet (6 yr → ¥1)",
+    "catFlooring": "Wood Flooring (6y ref. · full repl. by bldg life)",
+    "catEquipment6": "AC / Water Heater / Equipment (6 yr → ¥1)",
+    "catSink5": "Kitchen Sink / Unit (5 yr → ¥1)",
+    "catFixture15": "Toilet / Washbasin (15 yr → ¥1)",
+    "catTategu0": "Doors / Screens / Tatami Surface (No depr.)",
+    "catCleaning": "House Cleaning (0% default · check special clause)",
+    "summaryHeading": "Fair Split Summary",
+    "savedRateSuffix": "saved",
+    "totalTenantLabel": "Fair Tenant Share",
+    "totalLandlordLabel": "Landlord Share / Saved",
+    "totalQuotedLabel": "Total Quoted",
+    "copySummary": "Copy Dispute Text",
+    "exportCard": "Save Card (PNG)",
+    "shareLink": "Share Link",
+    "resetAll": "Reset",
+    "undo": "Undo",
+    "toastCopied": "Dispute summary copied.",
+    "toastLinkCopied": "Shareable link copied (stored in URL # only).",
+    "toastPngSaved": "Summary card PNG downloaded.",
+    "toastSampleLoaded": "Sample 3-item quote loaded.",
+    "toastReset": "Quote reset.",
+    "toastRestored": "Previous quote restored.",
+    "toastShareFailed": "Could not copy automatically. Select text or URL manually.",
+    "disclaimerTitle": "Local Reference Only — Not Formal Legal Advice",
+    "disclaimerBody": "Calculated 100% locally based on Japan MLIT Move-Out Restoration Guidelines (原状回復をめぐるトラブルとガイドライン, 2011 revised / 2020 Civil Code update). Valid special lease clauses (特約) or specific building structures may change the actual split.",
+    "helpRuleHeading": "How MLIT Depreciation Works",
+    "helpRule1Lead": "Normal wear & tear = 0%:",
+    "helpRule1Body": "Sun fading, appliance heat scorching, furniture dents, and pinholes are covered by monthly rent (Landlord 100%).",
+    "helpRule2Lead": "6-year linear curve to ¥1:",
+    "helpRule2Body": "Even for tenant-caused damage, wallpaper, cushion floor, carpet, and AC depreciate over 6 years (5 yr for sinks, 15 yr for fixtures). After useful life, residual value is ¥1.",
+    "helpRule4Lead": "Key negotiation checks (single wall, cleaning & wood floor):",
+    "helpRule4Body": "Wallpaper repair is billed per damaged wall/㎡ rather than full room. House cleaning is landlord's duty unless a valid special clause (特約) applies. Partial wood flooring repair has no depreciation, while full replacement follows building useful life.",
+    "helpRule3Lead": "100% offline & zero upload:",
+    "helpRule3Body": "All quotes stay in this browser. Share links store data only in the URL # fragment.",
+    "helpScopeHeading": "Scope (Japan Only)",
+    "helpScopeBody": "Designed specifically for residential move-out settlements in Japan (JP) under MLIT guidelines. Full UI is provided in Japanese and English; unsupported languages fall back to English.",
+    "clear": "Reset",
+    "errorFallback": "Saved data could not be loaded cleanly.",
+    "errorReset": "Reset & Reload"
+  },
+  "ja": {
+    "name": "日本語",
+    "appTitle": "退去原状回復チェッカー",
+    "regionBadge": "JP · 国交省ガイドライン準拠試算",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "すでに最新版です。",
+    "updated": "新版を保存しました。次回起動時に反映されます。",
+    "updateFailed": "更新に失敗しました。通信状況を確認してください。",
+    "residencyHeading": "居住期間（経過年数）",
+    "yearsLabel": "年",
+    "monthsLabel": "ヶ月",
+    "preset2y": "2年",
+    "preset4y": "4年",
+    "preset6y": "6年以上",
+    "curveTitle": "6年減価償却カーブ（壁紙クロス・CF等）",
+    "curveResidualPrefix": "残存価値（6年基準）",
+    "curveResidualOneYen": "残存価値 1円（6年基準・6年以上）",
+    "curveAxisStart": "0年 (100%)",
+    "curveAxisMid": "3年 (50%)",
+    "curveAxisEnd": "6年 (1円)",
+    "itemsHeading": "修繕見積りの内訳",
+    "loadSample": "サンプル読込",
+    "addItem": "項目を追加",
+    "itemLabelPlaceholder": "箇所メモ（例：リビング壁紙）",
+    "categoryLabel": "対象設備・部位",
+    "causeLabel": "損耗区分",
+    "causeTenant": "借主過失",
+    "causeNormal": "通常損耗 0%",
+    "quoteLabel": "請求額（円）",
+    "removeItem": "項目を削除",
+    "tenantPayLabel": "借主負担目安",
+    "landlordPayLabel": "貸主負担目安",
+    "catWallpaper": "壁紙・クロス（6年→1円・原則㎡／一面単位）",
+    "catCushionFloor": "クッションフロア・カーペット（6年 → 残存1円）",
+    "catFlooring": "フローリング（6年参考・全面張替は建物耐用年数）",
+    "catEquipment6": "エアコン・給湯器・設備機器（6年 → 残存1円）",
+    "catSink5": "流し台・キッチン設備（5年 → 残存1円）",
+    "catFixture15": "便器・洗面台等 衛生設備（15年 → 残存1円）",
+    "catTategu0": "建具・網戸・ふすま・畳表（経過年数考慮なし）",
+    "catCleaning": "ハウスクリーニング・通常清掃（特約確認・原則0%）",
+    "summaryHeading": "適正負担額サマリー",
+    "savedRateSuffix": "削減",
+    "totalTenantLabel": "借主負担の適正目安",
+    "totalLandlordLabel": "貸主負担・減額見込",
+    "totalQuotedLabel": "請求総額",
+    "copySummary": "交渉用文面をコピー",
+    "exportCard": "サマリー画像保存 (PNG)",
+    "shareLink": "共有リンク",
+    "resetAll": "リセット",
+    "undo": "元に戻す",
+    "toastCopied": "交渉用サマリー文面をコピーしました。",
+    "toastLinkCopied": "共有リンクをコピーしました（#以降に保存）。",
+    "toastPngSaved": "サマリーカード PNG を保存しました。",
+    "toastSampleLoaded": "サンプル見積（3件）を読み込みました。",
+    "toastReset": "入力内容をリセットしました。",
+    "toastRestored": "直前の入力内容を復元しました。",
+    "toastShareFailed": "自動コピーできませんでした。URLまたは文面を手動で選択してください。",
+    "disclaimerTitle": "本機限定の参考試算（非公式・法的助言ではありません）",
+    "disclaimerBody": "本ツールは国土交通省「原状回復をめぐるトラブルとガイドライン」（再改訂版・2020年民法改正対応）に基づく本機限定の参考試算であり、正式な法律・税務意見ではありません。有効な特約（ハウスクリーニング等）やフローリング全面張替の建物耐用年数基準が適用される場合は契約内容が優先されます。",
+    "helpRuleHeading": "国交省ガイドラインの基本ルール",
+    "helpRule1Lead": "通常損耗・経年変化は 0%：",
+    "helpRule1Body": "日焼け・電気ヤケ・家具跡・画鋲穴などは毎月の家賃に含まれており、原則として貸主100%負担です。",
+    "helpRule2Lead": "壁紙・CF等は6年で残存価値1円：",
+    "helpRule2Body": "故意・過失がある場合でも、経過年数に応じた直線償却（流し台5年・衛生設備15年）となり、新品全額の負担は不要です。",
+    "helpRule4Lead": "交渉時の重要ポイント（壁紙一面・清掃費・フローリング）：",
+    "helpRule4Body": "壁紙は全室ではなく原則「損傷した一面（㎡単位）」での精算です。ハウスクリーニングは有効な特約がない限り貸主負担（0%）が原則です。フローリングは部分補修では償却せず、全面張替時は建物構造の耐用年数を目安とします。",
+    "helpRule3Lead": "完全ローカル動作・送信ゼロ：",
+    "helpRule3Body": "入力内容はブラウザ内にのみ保存され、共有リンクも URL の # 以降のみに保持されます。",
+    "helpScopeHeading": "適用範囲（日本国内制度向け）",
+    "helpScopeBody": "本アプリは日本国内の賃貸住宅退去精算（JP）専用です。UIは日本語・英語のみ提供し、その他言語では英語へフォールバックします。",
+    "clear": "リセット",
+    "errorFallback": "保存データの読み込み中にエラーが発生しました。",
+    "errorReset": "初期化して再読み込み"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag || typeof tag !== 'string') return null;
+  const clean = tag.trim().toLowerCase();
+  if (clean === 'ja' || clean.startsWith('ja-')) return 'ja';
+  if (clean === 'en' || clean.startsWith('en-')) return 'en';
+  return null;
+}
+
+function detectLanguage(list, single) {
+  const primary = Array.isArray(list) && list.length ? list[0] : single;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { messages, matchLanguage, detectLanguage };
+}
+</script>
+<script>
+'use strict';
+
+// MLIT useful-life categories (months)
+const CATEGORIES = {
+  wallpaper:     { lifeMonths: 72,  mode: 'depreciate', labelKey: 'catWallpaper' },
+  cushion_floor: { lifeMonths: 72,  mode: 'depreciate', labelKey: 'catCushionFloor' },
+  flooring:      { lifeMonths: 72,  mode: 'depreciate', labelKey: 'catFlooring' },
+  equipment_6y:  { lifeMonths: 72,  mode: 'depreciate', labelKey: 'catEquipment6' },
+  sink_5y:       { lifeMonths: 60,  mode: 'depreciate', labelKey: 'catSink5' },
+  fixture_15y:   { lifeMonths: 180, mode: 'depreciate', labelKey: 'catFixture15' },
+  tategu_0y:     { lifeMonths: 0,   mode: 'fixed',      labelKey: 'catTategu0' },
+  cleaning:      { lifeMonths: 0,   mode: 'cleaning',   labelKey: 'catCleaning' }
+};
+
+function computeSplit(quoteInput, totalMonthsInput, categoryId, cause) {
+  const quote = Math.max(0, Math.round(Number(quoteInput) || 0));
+  const totalMonths = Math.max(0, Math.round(Number(totalMonthsInput) || 0));
+  const cat = CATEGORIES[categoryId] || CATEGORIES.wallpaper;
+
+  if (quote === 0) {
+    return { quote: 0, tenant: 0, landlord: 0, ratio: 0, pastLife: false, mode: cat.mode, lifeMonths: cat.lifeMonths };
+  }
+  if (cause === 'normal') {
+    return { quote, tenant: 0, landlord: quote, ratio: 0, pastLife: false, mode: cat.mode === 'cleaning' ? 'cleaning_normal' : 'normal', lifeMonths: cat.lifeMonths };
+  }
+  if (cat.mode === 'cleaning') {
+    return { quote, tenant: quote, landlord: 0, ratio: 1, pastLife: false, mode: 'cleaning_clause', lifeMonths: 0 };
+  }
+  if (cat.mode === 'fixed' || cat.lifeMonths <= 0) {
+    return { quote, tenant: quote, landlord: 0, ratio: 1, pastLife: false, mode: 'fixed', lifeMonths: 0 };
+  }
+  if (totalMonths >= cat.lifeMonths) {
+    const tenant = 1;
+    return {
+      quote,
+      tenant,
+      landlord: Math.max(0, quote - tenant),
+      ratio: 0,
+      pastLife: true,
+      mode: 'depreciate',
+      lifeMonths: cat.lifeMonths
+    };
+  }
+  const ratio = (cat.lifeMonths - totalMonths) / cat.lifeMonths;
+  const tenant = Math.min(quote, Math.max(1, Math.round(quote * ratio)));
+  return {
+    quote,
+    tenant,
+    landlord: Math.max(0, quote - tenant),
+    ratio,
+    pastLife: false,
+    mode: 'depreciate',
+    lifeMonths: cat.lifeMonths
+  };
+}
+
+function defaultState() {
+  return {
+    schemaVersion: 1,
+    years: 3,
+    months: 0,
+    items: [
+      { id: 1, label: '', category: 'wallpaper', cause: 'tenant', quote: 45000 }
+    ]
+  };
+}
+
+function sampleState(lang) {
+  const isJa = lang === 'ja';
+  return {
+    schemaVersion: 1,
+    years: 4,
+    months: 2,
+    items: [
+      { id: 1, label: isJa ? 'リビング壁紙（タバコ・傷）' : 'Living room wallpaper (damage)', category: 'wallpaper', cause: 'tenant', quote: 68000 },
+      { id: 2, label: isJa ? '日焼け・家具跡のクロス変色' : 'Sun fading & furniture dents', category: 'wallpaper', cause: 'normal', quote: 32000 },
+      { id: 3, label: isJa ? '脱衣所クッションフロア' : 'Washroom cushion floor', category: 'cushion_floor', cause: 'tenant', quote: 24000 }
+    ]
+  };
+}
+
+function sanitizeState(raw) {
+  const base = defaultState();
+  if (!raw || typeof raw !== 'object') return base;
+  const years = Math.max(0, Math.min(50, Math.round(Number(raw.years) || 0)));
+  const months = Math.max(0, Math.min(11, Math.round(Number(raw.months) || 0)));
+  const items = [];
+  if (Array.isArray(raw.items)) {
+    let nextId = 1;
+    for (const row of raw.items.slice(0, 30)) {
+      if (!row || typeof row !== 'object') continue;
+      const category = Object.hasOwn(CATEGORIES, row.category) ? row.category : 'wallpaper';
+      const cause = row.cause === 'normal' ? 'normal' : 'tenant';
+      const quote = Math.max(0, Math.min(99999999, Math.round(Number(row.quote) || 0)));
+      const label = typeof row.label === 'string' ? row.label.slice(0, 80) : '';
+      items.push({ id: nextId++, label, category, cause, quote });
+    }
+  }
+  return {
+    schemaVersion: 1,
+    years,
+    months,
+    items: items.length ? items : base.items
+  };
+}
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  const el = id => document.getElementById(id);
+  const langStorageKey = 'jp-taikyo-check.language';
+  const stateStorageKey = 'jp-taikyo-check.state.v1';
+  const languageSelect = el('language');
+  const dialog = document.querySelector('dialog');
+  const yenFmt = new Intl.NumberFormat('ja-JP');
+  const formatYen = n => '¥' + yenFmt.format(Math.max(0, Math.round(n)));
+
+  let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  try { choice ||= matchLanguage(localStorage.getItem('archive:jp-taikyo-check:v002:' + langStorageKey)); } catch {}
+  el('version').textContent = RELEASE;
+  languageSelect.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) {
+    languageSelect.add(new Option(text.name, code));
+  }
+
+  let state = defaultState();
+  let undoBackup = null;
+  let toastTimer = null;
+  let nextRowId = 10;
+
+  function loadInitialState() {
+    // Check #s= share fragment first (non-destructive, never sent to server)
+    const hash = location.hash || '';
+    const match = /^#s=([A-Za-z0-9_-]+)$/.exec(hash);
+    if (match) {
+      try {
+        const b64 = match[1].replaceAll('-', '+').replaceAll('_', '/');
+        const bin = atob(b64);
+        const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+        const decoded = JSON.parse(new TextDecoder().decode(bytes));
+        state = sanitizeState(decoded);
+        nextRowId = state.items.reduce((m, r) => Math.max(m, r.id), 0) + 1;
+        return;
+      } catch { /* fall back to saved storage */ }
+    }
+    try {
+      const saved = localStorage.getItem('archive:jp-taikyo-check:v002:' + stateStorageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        state = sanitizeState(parsed);
+        nextRowId = state.items.reduce((m, r) => Math.max(m, r.id), 0) + 1;
+      }
+    } catch {
+      state = defaultState();
+    }
+  }
+
+  function persistState() {
+    try {
+      localStorage.setItem('archive:jp-taikyo-check:v002:' + stateStorageKey, JSON.stringify(state));
+    } catch {}
+  }
+
+  function currentLang() {
+    return choice || detectLanguage(navigator.languages, navigator.language);
+  }
+
+  function showToast(msg, showUndo) {
+    const bar = el('toastBar');
+    const msgEl = el('toastMsg');
+    const undoBtn = el('undoReset');
+    if (!bar || !msgEl || !undoBtn) return;
+    msgEl.textContent = msg;
+    undoBtn.hidden = !showUndo;
+    bar.hidden = false;
+    try { if (typeof bar.showPopover === 'function') bar.showPopover(); } catch {}
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      try { if (typeof bar.hidePopover === 'function') bar.hidePopover(); } catch {}
+      bar.hidden = true;
+      undoBtn.hidden = true;
+      undoBackup = null;
+    }, showUndo ? 5000 : 1800);
+  }
+
+  function snapshotState() {
+    return { schemaVersion: 1, years: state.years, months: state.months, items: state.items.map(x => ({ ...x })) };
+  }
+
+  function totalMonths() {
+    return state.years * 12 + state.months;
+  }
+
+  function renderCurve() {
+    const m = totalMonths();
+    const t = messages[currentLang()];
+    const readout = el('curveReadout');
+    if (m >= 72) {
+      readout.textContent = t.curveResidualOneYen;
+    } else {
+      const pct = ((72 - m) / 72) * 100;
+      readout.textContent = `${t.curveResidualPrefix} ${pct.toFixed(1)}%`;
+    }
+    const clamped = Math.min(96, Math.max(0, m));
+    const x = 28 + (clamped / 96) * (342 - 28);
+    const y = clamped >= 72 ? 85 : 14 + (clamped / 72) * (85 - 14);
+    const dot = el('curveDot');
+    const guide = el('curveGuide');
+    if (dot) {
+      dot.setAttribute('cx', x.toFixed(2));
+      dot.setAttribute('cy', y.toFixed(2));
+    }
+    if (guide) {
+      guide.setAttribute('x1', x.toFixed(2));
+      guide.setAttribute('x2', x.toFixed(2));
+    }
+    const p2 = el('preset2y'), p4 = el('preset4y'), p6 = el('preset6y');
+    if (p2) p2.setAttribute('aria-pressed', String(state.years === 2 && state.months === 0));
+    if (p4) p4.setAttribute('aria-pressed', String(state.years === 4 && state.months === 0));
+    if (p6) p6.setAttribute('aria-pressed', String(state.years === 6 && state.months === 0));
+  }
+
+  function basisText(res, t, lang) {
+    if (res.quote === 0) return lang === 'ja' ? '請求額 ¥0' : '¥0 quoted';
+    if (res.mode === 'cleaning_normal') return lang === 'ja' ? '通常清掃・特約なければ貸主負担 (0%)' : 'Normal cleaning (0% unless valid clause)';
+    if (res.mode === 'cleaning_clause') return lang === 'ja' ? '有効な特約・汚損あり (100%)' : 'Special clause / heavy dirt (100%)';
+    if (res.mode === 'normal') return lang === 'ja' ? '通常損耗・経年変化 (借主 0%)' : 'Normal wear (Tenant 0%)';
+    if (res.mode === 'fixed') return lang === 'ja' ? '経過年数考慮なし (100%)' : 'No depreciation (100%)';
+    const lifeYr = Math.round(res.lifeMonths / 12);
+    if (res.pastLife) {
+      return lang === 'ja' ? `${lifeYr}年超 · 残存価値 1円` : `>${lifeYr} yr · ¥1 residual`;
+    }
+    const pct = (res.ratio * 100).toFixed(1);
+    return lang === 'ja' ? `${lifeYr}年償却 · 残存 ${pct}%` : `${lifeYr}y curve · ${pct}% left`;
+  }
+
+  function computeAll() {
+    const m = totalMonths();
+    let totalQuoted = 0;
+    let totalTenant = 0;
+    let totalLandlord = 0;
+    const rows = state.items.map(item => {
+      const res = computeSplit(item.quote, m, item.category, item.cause);
+      totalQuoted += res.quote;
+      totalTenant += res.tenant;
+      totalLandlord += res.landlord;
+      return { item, res };
+    });
+    return { rows, totalQuoted, totalTenant, totalLandlord };
+  }
+
+  function renderSummary() {
+    const { rows, totalQuoted, totalTenant, totalLandlord } = computeAll();
+    const lang = currentLang();
+    const t = messages[lang];
+    el('totalTenant').textContent = formatYen(totalTenant);
+    el('totalLandlord').textContent = formatYen(totalLandlord);
+    el('totalQuoted').textContent = formatYen(totalQuoted);
+    const badge = el('savedRateBadge');
+    if (badge) {
+      if (totalQuoted > 0 && totalLandlord > 0) {
+        const pct = Math.round((totalLandlord / totalQuoted) * 100);
+        badge.textContent = `-${pct}% ${t.savedRateSuffix}`;
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+    }
+
+    for (const { item, res } of rows) {
+      const rowNode = el('itemsList').querySelector(`[data-item-id="${item.id}"]`);
+      if (!rowNode) continue;
+      const tenantEl = rowNode.querySelector('[data-role="tenant"]');
+      const landlordEl = rowNode.querySelector('[data-role="landlord"]');
+      const basisEl = rowNode.querySelector('[data-role="basis"]');
+      if (tenantEl) tenantEl.textContent = `${t.tenantPayLabel}: ${formatYen(res.tenant)}`;
+      if (landlordEl) landlordEl.textContent = `${t.landlordPayLabel}: ${formatYen(res.landlord)}`;
+      if (basisEl) basisEl.textContent = basisText(res, t, lang);
+    }
+  }
+
+  function renderItems() {
+    const container = el('itemsList');
+    const lang = currentLang();
+    const t = messages[lang];
+    container.replaceChildren();
+
+    for (const item of state.items) {
+      const row = document.createElement('div');
+      row.className = 'item-row';
+      row.dataset.itemId = String(item.id);
+
+      const top = document.createElement('div');
+      top.className = 'item-top';
+
+      const labelInput = document.createElement('input');
+      labelInput.type = 'text';
+      labelInput.value = item.label;
+      labelInput.placeholder = t.itemLabelPlaceholder;
+      labelInput.setAttribute('aria-label', t.itemLabelPlaceholder);
+      labelInput.dataset.field = 'label';
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'item-remove';
+      delBtn.setAttribute('aria-label', t.removeItem);
+      delBtn.dataset.action = 'remove';
+      delBtn.disabled = state.items.length <= 1;
+      const delSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      delSvg.setAttribute('width', '16');
+      delSvg.setAttribute('height', '16');
+      delSvg.setAttribute('viewBox', '0 0 24 24');
+      delSvg.setAttribute('fill', 'none');
+      delSvg.setAttribute('stroke', 'currentColor');
+      delSvg.setAttribute('stroke-width', '2');
+      delSvg.setAttribute('stroke-linecap', 'round');
+      delSvg.setAttribute('aria-hidden', 'true');
+      const p1 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      p1.setAttribute('x1', '18'); p1.setAttribute('y1', '6'); p1.setAttribute('x2', '6'); p1.setAttribute('y2', '18');
+      const p2 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      p2.setAttribute('x1', '6'); p2.setAttribute('y1', '6'); p2.setAttribute('x2', '18'); p2.setAttribute('y2', '18');
+      delSvg.append(p1, p2);
+      delBtn.append(delSvg);
+
+      top.append(labelInput, delBtn);
+
+      const fields = document.createElement('div');
+      fields.className = 'item-fields';
+
+      const catWrap = document.createElement('label');
+      catWrap.className = 'field-stack';
+      const catSpan = document.createElement('span');
+      catSpan.textContent = t.categoryLabel;
+      const catSel = document.createElement('select');
+      catSel.dataset.field = 'category';
+      for (const [cid, cmeta] of Object.entries(CATEGORIES)) {
+        catSel.add(new Option(t[cmeta.labelKey], cid));
+      }
+      catSel.value = item.category;
+      catWrap.append(catSpan, catSel);
+
+      const causeWrap = document.createElement('div');
+      causeWrap.className = 'field-stack';
+      const causeSpan = document.createElement('span');
+      causeSpan.textContent = t.causeLabel;
+      const causeGroup = document.createElement('div');
+      causeGroup.className = 'cause-toggle';
+      causeGroup.setAttribute('role', 'group');
+      causeGroup.setAttribute('aria-label', t.causeLabel);
+      for (const [val, text] of [['tenant', t.causeTenant], ['normal', t.causeNormal]]) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cause-btn';
+        btn.dataset.action = 'cause';
+        btn.dataset.cause = val;
+        btn.setAttribute('aria-pressed', String(item.cause === val));
+        btn.textContent = text;
+        causeGroup.append(btn);
+      }
+      causeWrap.append(causeSpan, causeGroup);
+
+      const quoteWrap = document.createElement('label');
+      quoteWrap.className = 'field-stack';
+      const quoteSpan = document.createElement('span');
+      quoteSpan.textContent = t.quoteLabel;
+      const quoteInput = document.createElement('input');
+      quoteInput.type = 'number';
+      quoteInput.min = '0';
+      quoteInput.max = '99999999';
+      quoteInput.step = '1';
+      quoteInput.inputMode = 'numeric';
+      quoteInput.value = String(item.quote);
+      quoteInput.dataset.field = 'quote';
+      quoteWrap.append(quoteSpan, quoteInput);
+
+      fields.append(catWrap, causeWrap, quoteWrap);
+
+      const resultRow = document.createElement('div');
+      resultRow.className = 'item-result';
+      const splitDiv = document.createElement('div');
+      splitDiv.className = 'item-split';
+      const tenantStrong = document.createElement('strong');
+      tenantStrong.className = 'item-tenant';
+      tenantStrong.dataset.role = 'tenant';
+      const landlordSpan = document.createElement('span');
+      landlordSpan.dataset.role = 'landlord';
+      splitDiv.append(tenantStrong, landlordSpan);
+      const basisSpan = document.createElement('span');
+      basisSpan.className = 'item-basis';
+      basisSpan.dataset.role = 'basis';
+      resultRow.append(splitDiv, basisSpan);
+
+      row.append(top, fields, resultRow);
+      container.append(row);
+    }
+    renderSummary();
+  }
+
+  function syncDurationInputs() {
+    el('yearsInput').value = String(state.years);
+    el('monthsInput').value = String(state.months);
+    renderCurve();
+    renderSummary();
+  }
+
+  function translate() {
+    const code = currentLang();
+    const t = messages[code];
+    document.documentElement.lang = code;
+    document.documentElement.dir = 'ltr';
+    document.title = t.appTitle;
+    languageSelect.options[0].textContent = t.auto;
+    languageSelect.value = choice || 'auto';
+    for (const id of ['language', 'help', 'close']) {
+      el(id).setAttribute('aria-label', t[id]);
+    }
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (Object.hasOwn(t, key)) node.textContent = t[key];
+    }
+    const fb = el('feedback');
+    if (fb) {
+      const ver = typeof RELEASE === 'string' ? RELEASE : '';
+      const params = new URLSearchParams({ app: 'jp-taikyo-check', v: ver, lang: code });
+      fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+    }
+    renderCurve();
+    renderItems();
+  }
+
+  async function copyTextSafe(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  function buildDisputeText() {
+    const lang = currentLang();
+    const t = messages[lang];
+    const { rows, totalQuoted, totalTenant, totalLandlord } = computeAll();
+    const dur = lang === 'ja' ? `${state.years}年${state.months}ヶ月` : `${state.years} yr ${state.months} mo`;
+    const lines = [];
+    if (lang === 'ja') {
+      lines.push('【退去時原状回復費用のご確認（国交省ガイドライン基準試算）】');
+      lines.push(`居住期間：${dur}`);
+      lines.push('');
+      rows.forEach(({ item, res }, idx) => {
+        const name = item.label.trim() || t[CATEGORIES[item.category].labelKey];
+        lines.push(`${idx + 1}. ${name}`);
+        lines.push(`   請求額 ${formatYen(res.quote)} → 借主負担目安 ${formatYen(res.tenant)} / 貸主負担 ${formatYen(res.landlord)}（${basisText(res, t, lang)}）`);
+      });
+      lines.push('');
+      lines.push(`合計：請求総額 ${formatYen(totalQuoted)} / 借主負担目安 ${formatYen(totalTenant)} / 減額見込 ${formatYen(totalLandlord)}`);
+      lines.push('※国土交通省「原状回復をめぐるトラブルとガイドライン」に基づく試算メモ');
+    } else {
+      lines.push('[Move-Out Restoration Split Summary — MLIT Guideline Estimate]');
+      lines.push(`Residency: ${dur}`);
+      lines.push('');
+      rows.forEach(({ item, res }, idx) => {
+        const name = item.label.trim() || t[CATEGORIES[item.category].labelKey];
+        lines.push(`${idx + 1}. ${name}`);
+        lines.push(`   Quoted ${formatYen(res.quote)} -> Tenant ${formatYen(res.tenant)} / Landlord ${formatYen(res.landlord)} (${basisText(res, t, lang)})`);
+      });
+      lines.push('');
+      lines.push(`Total: Quoted ${formatYen(totalQuoted)} / Tenant Share ${formatYen(totalTenant)} / Saved ${formatYen(totalLandlord)}`);
+      lines.push('* Local reference estimate per Japan MLIT Guidelines');
+    }
+    return lines.join('\n');
+  }
+
+  function fitCanvasText(ctx, text, maxWidth) {
+    if (ctx.measureText(text).width <= maxWidth) return text;
+    let lo = 0;
+    let hi = text.length;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (ctx.measureText(text.slice(0, mid) + '…').width <= maxWidth) lo = mid;
+      else hi = mid - 1;
+    }
+    return text.slice(0, Math.max(1, lo)) + '…';
+  }
+
+  function exportSummaryPng() {
+    const lang = currentLang();
+    const t = messages[lang];
+    const { rows, totalQuoted, totalTenant, totalLandlord } = computeAll();
+    const width = 880;
+    const headerH = 148;
+    const rowH = 68;
+    const footerH = 160;
+    const height = headerH + rows.length * rowH + footerH;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.fillStyle = '#f5f3ec';
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = '#fffef9';
+    ctx.fillRect(28, 28, width - 56, height - 56);
+    ctx.strokeStyle = '#dcdbd0';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(28, 28, width - 56, height - 56);
+
+    ctx.fillStyle = '#345747';
+    ctx.fillRect(28, 28, width - 56, 10);
+
+    ctx.fillStyle = '#2c382f';
+    ctx.font = 'bold 28px system-ui, sans-serif';
+    ctx.fillText(t.appTitle, 56, 80, width - 112);
+
+    ctx.fillStyle = '#59655c';
+    ctx.font = '18px system-ui, sans-serif';
+    const durText = lang === 'ja'
+      ? `居住期間: ${state.years}年${state.months}ヶ月  |  ${t.regionBadge}`
+      : `Residency: ${state.years}y ${state.months}m  |  ${t.regionBadge}`;
+    ctx.fillText(durText, 56, 114, width - 112);
+
+    let y = headerH;
+    rows.forEach(({ item, res }, idx) => {
+      ctx.fillStyle = idx % 2 === 0 ? '#f5f3ec' : '#fffef9';
+      ctx.fillRect(52, y, width - 104, rowH - 8);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#345747';
+      ctx.font = 'bold 20px system-ui, sans-serif';
+      const rightTop = `${t.tenantPayLabel}: ${formatYen(res.tenant)}`;
+      const rightTopW = ctx.measureText(rightTop).width;
+      ctx.fillText(rightTop, width - 68, y + 27);
+
+      ctx.fillStyle = '#59655c';
+      ctx.font = '15px system-ui, sans-serif';
+      const rightSub = `${t.quoteLabel}: ${formatYen(res.quote)}`;
+      const rightSubW = ctx.measureText(rightSub).width;
+      ctx.fillText(rightSub, width - 68, y + 49);
+      ctx.textAlign = 'left';
+
+      const maxLeftTopW = Math.max(180, width - 136 - rightTopW - 20);
+      const maxLeftSubW = Math.max(180, width - 136 - rightSubW - 20);
+
+      ctx.fillStyle = '#2c382f';
+      ctx.font = 'bold 18px system-ui, sans-serif';
+      const rawTitle = `${idx + 1}. ${item.label.trim() || t[CATEGORIES[item.category].labelKey]}`;
+      ctx.fillText(fitCanvasText(ctx, rawTitle, maxLeftTopW), 68, y + 26, maxLeftTopW);
+
+      ctx.fillStyle = '#59655c';
+      ctx.font = '15px system-ui, sans-serif';
+      ctx.fillText(fitCanvasText(ctx, basisText(res, t, lang), maxLeftSubW), 68, y + 49, maxLeftSubW);
+      y += rowH;
+    });
+
+    y += 14;
+    ctx.fillStyle = '#e6ece8';
+    ctx.fillRect(52, y, width - 104, 78);
+    ctx.fillStyle = '#2c382f';
+    ctx.font = 'bold 21px system-ui, sans-serif';
+    ctx.fillText(`${t.totalTenantLabel}: ${formatYen(totalTenant)}`, 72, y + 34, width - 310);
+
+    if (totalQuoted > 0 && totalLandlord > 0) {
+      const savedPct = Math.round((totalLandlord / totalQuoted) * 100);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#345747';
+      ctx.font = 'bold 21px system-ui, sans-serif';
+      ctx.fillText(`-${savedPct}% ${t.savedRateSuffix}`, width - 72, y + 34);
+      ctx.textAlign = 'left';
+    }
+
+    ctx.font = '17px system-ui, sans-serif';
+    ctx.fillStyle = '#59655c';
+    ctx.fillText(`${t.totalLandlordLabel}: ${formatYen(totalLandlord)}   |   ${t.totalQuotedLabel}: ${formatYen(totalQuoted)}`, 72, y + 62, width - 144);
+
+    ctx.fillStyle = '#59655c';
+    ctx.font = '14px system-ui, sans-serif';
+    ctx.fillText(t.disclaimerTitle, 52, height - 44, width - 104);
+
+    const dataUrl = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.setAttribute('href', dataUrl);
+    a.setAttribute('download', 'jp-taikyo-summary.png');
+    document.body.append(a);
+    a.click();
+    a.remove();
+    showToast(t.toastPngSaved, false);
+  }
+
+  function buildShareUrl() {
+    const bytes = new TextEncoder().encode(JSON.stringify(state));
+    let bin = '';
+    for (const b of bytes) bin += String.fromCharCode(b);
+    const token = btoa(bin).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+    const url = new URL(location.href);
+    url.hash = 's=' + token;
+    return url.toString();
+  }
+
+  // Event wiring
+  languageSelect.onchange = () => {
+    choice = matchLanguage(languageSelect.value);
+    try {
+      if (choice) localStorage.setItem('archive:jp-taikyo-check:v002:' + langStorageKey, choice);
+      else localStorage.removeItem('archive:jp-taikyo-check:v002:' + langStorageKey);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+  window.addEventListener('languagechange', () => { if (!choice) translate(); });
+  el('help').onclick = () => dialog.showModal();
+
+  function clampInput(inputEl, min, max, forceSync) {
+    const raw = inputEl.value.trim();
+    const num = Math.max(min, Math.min(max, Math.round(Number(raw) || 0)));
+    if (forceSync || (raw !== '' && String(num) !== raw)) {
+      inputEl.value = String(num);
+    }
+    return num;
+  }
+
+  el('yearsInput').addEventListener('input', e => {
+    state.years = clampInput(e.target, 0, 50, false);
+    persistState();
+    renderCurve();
+    renderSummary();
+  });
+  el('yearsInput').addEventListener('blur', e => {
+    state.years = clampInput(e.target, 0, 50, true);
+    persistState();
+    renderCurve();
+    renderSummary();
+  });
+  el('monthsInput').addEventListener('input', e => {
+    state.months = clampInput(e.target, 0, 11, false);
+    persistState();
+    renderCurve();
+    renderSummary();
+  });
+  el('monthsInput').addEventListener('blur', e => {
+    state.months = clampInput(e.target, 0, 11, true);
+    persistState();
+    renderCurve();
+    renderSummary();
+  });
+  const setPreset = yrs => {
+    state.years = yrs;
+    state.months = 0;
+    persistState();
+    syncDurationInputs();
+  };
+  el('preset2y').onclick = () => setPreset(2);
+  el('preset4y').onclick = () => setPreset(4);
+  el('preset6y').onclick = () => setPreset(6);
+
+  el('itemsList').addEventListener('input', e => {
+    const rowEl = e.target.closest('[data-item-id]');
+    if (!rowEl) return;
+    const item = state.items.find(x => x.id === Number(rowEl.dataset.itemId));
+    if (!item) return;
+    const field = e.target.dataset.field;
+    if (field === 'label') {
+      item.label = e.target.value.slice(0, 80);
+    } else if (field === 'quote') {
+      item.quote = clampInput(e.target, 0, 99999999, false);
+    }
+    persistState();
+    renderSummary();
+  });
+
+  el('itemsList').addEventListener('focusout', e => {
+    if (e.target.dataset.field !== 'quote') return;
+    const rowEl = e.target.closest('[data-item-id]');
+    if (!rowEl) return;
+    const item = state.items.find(x => x.id === Number(rowEl.dataset.itemId));
+    if (!item) return;
+    item.quote = clampInput(e.target, 0, 99999999, true);
+    persistState();
+    renderSummary();
+  });
+
+  el('itemsList').addEventListener('change', e => {
+    const rowEl = e.target.closest('[data-item-id]');
+    if (!rowEl) return;
+    const item = state.items.find(x => x.id === Number(rowEl.dataset.itemId));
+    if (!item) return;
+    const field = e.target.dataset.field;
+    if (field === 'category' && Object.hasOwn(CATEGORIES, e.target.value)) {
+      item.category = e.target.value;
+      if (item.category === 'cleaning' && item.cause !== 'normal') {
+        item.cause = 'normal';
+        for (const btn of rowEl.querySelectorAll('[data-action="cause"]')) {
+          btn.setAttribute('aria-pressed', String(btn.dataset.cause === 'normal'));
+        }
+      }
+    }
+    persistState();
+    renderSummary();
+  });
+
+  el('itemsList').addEventListener('click', e => {
+    const causeBtn = e.target.closest('[data-action="cause"]');
+    if (causeBtn) {
+      const rowEl = causeBtn.closest('[data-item-id]');
+      if (!rowEl) return;
+      const item = state.items.find(x => x.id === Number(rowEl.dataset.itemId));
+      const nextCause = causeBtn.dataset.cause;
+      if (!item || (nextCause !== 'tenant' && nextCause !== 'normal')) return;
+      item.cause = nextCause;
+      for (const btn of rowEl.querySelectorAll('[data-action="cause"]')) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.cause === nextCause));
+      }
+      persistState();
+      renderSummary();
+      return;
+    }
+    const btn = e.target.closest('[data-action="remove"]');
+    if (!btn || state.items.length <= 1) return;
+    const rowEl = btn.closest('[data-item-id]');
+    if (!rowEl) return;
+    const targetId = Number(rowEl.dataset.itemId);
+    state.items = state.items.filter(x => x.id !== targetId);
+    persistState();
+    renderItems();
+  });
+
+  el('addItem').onclick = () => {
+    if (state.items.length >= 30) return;
+    state.items.push({ id: nextRowId++, label: '', category: 'wallpaper', cause: 'tenant', quote: 15000 });
+    persistState();
+    renderItems();
+  };
+
+  el('loadSample').onclick = () => {
+    undoBackup = snapshotState();
+    state = sampleState(currentLang());
+    nextRowId = state.items.reduce((m, r) => Math.max(m, r.id), 0) + 1;
+    persistState();
+    syncDurationInputs();
+    renderItems();
+    showToast(messages[currentLang()].toastSampleLoaded, true);
+  };
+
+  el('resetAll').onclick = () => {
+    undoBackup = snapshotState();
+    state = defaultState();
+    nextRowId = 2;
+    persistState();
+    syncDurationInputs();
+    renderItems();
+    showToast(messages[currentLang()].toastReset, true);
+  };
+
+  el('undoReset').onclick = () => {
+    if (!undoBackup) return;
+    state = sanitizeState(undoBackup);
+    undoBackup = null;
+    nextRowId = state.items.reduce((m, r) => Math.max(m, r.id), 0) + 1;
+    persistState();
+    syncDurationInputs();
+    renderItems();
+    showToast(messages[currentLang()].toastRestored, false);
+  };
+
+  el('copySummary').onclick = async () => {
+    const ok = await copyTextSafe(buildDisputeText());
+    const t = messages[currentLang()];
+    showToast(ok ? t.toastCopied : t.toastShareFailed, false);
+  };
+
+  el('exportCard').onclick = () => exportSummaryPng();
+
+  el('shareLink').onclick = async () => {
+    const url = buildShareUrl();
+    const t = messages[currentLang()];
+    let ok = false;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: t.appTitle, url });
+        ok = true;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+    if (!ok) {
+      ok = await copyTextSafe(url);
+      showToast(ok ? t.toastLinkCopied : t.toastShareFailed, false);
+    }
+  };
+
+  el('fatalReset').onclick = () => {
+    try { localStorage.removeItem('archive:jp-taikyo-check:v002:' + stateStorageKey); } catch {}
+    try { localStorage.removeItem('archive:jp-taikyo-check:v002:' + langStorageKey); } catch {}
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    state = defaultState();
+    nextRowId = 2;
+    syncDurationInputs();
+    renderItems();
+    const b = el('fatalBanner');
+    if (b) b.hidden = true;
+  };
+
+  window.addEventListener('error', () => { const b = el('fatalBanner'); if (b) b.hidden = false; });
+  window.addEventListener('unhandledrejection', () => { const b = el('fatalBanner'); if (b) b.hidden = false; });
+
+  loadInitialState();
+  syncDurationInputs();
+  translate();
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { CATEGORIES, computeSplit, sanitizeState, defaultState };
+}
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'jp-taikyo-check-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

@@ -74,3 +74,5 @@ node tools/publish-app.mjs jp-taikyo-check --publish --queue
   3. **Bug 修復與防誤觸**：表單超限值（年／月／請求額）即時回寫同步 DOM、報價 `step` 改為 `1` 支援含稅尾數、`#loadSample` 補齊 `undoBackup` 與 5 秒 Undo、`#toastBar` 升級為 `popover="manual"` Top Layer、`#shareLink` 忽略 `AbortError` 不再誤複製剪貼簿。
   4. **法規分類與 PNG 升級**：新增 `cleaning`（ハウスクリーニング・特約確認，預設引導 0%）、釐清 `flooring` 文案與說明頁「壁紙一面／㎡、清潔費特約、實木地板」原則；`exportSummaryPng()` 以 `measureText` 自動截斷防碰撞並加入減額率顯示。
 - **驗證結果**：`node --test tools/verify.mjs` 20/20 PASS、`stability-lint.mjs --strict --show-info` 0 error/0 warn、`stability-smoke.mjs` 5/5 gates PASS。
+
+- 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
