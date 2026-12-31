@@ -27,6 +27,7 @@
 
 - **為何 `app.js` 嚴禁 `href =`、`src =`、`location.reload()` 或 `localStorage.clear()`**：`offline.html` 與 `history.mjs` 歷史封存檢查會掃描所有內嵌腳本，禁止網路／重載與非白名單儲存呼叫；因此圖片 PNG 下載改用 `a.setAttribute('href', dataUrl)`，復原重置直接更新記憶體狀態並重繪，不呼叫 `location.reload()`。
 - **為何暫不納入複雜建物結構（木造22年/RC47年）全面折舊**：80/20 首屏克制取捨，主界面以最常見的 6 年（壁紙／CF／フローリング目安／設備）、5 年（流理台）、15 年（衛浴）與無折舊（建具・網戸・畳表）覆蓋絕大多數退租爭議；特殊建物耐用年數與有効特約於免責聲明提示。
+- **為何 `app.js` 仍保留字面值 `LAW_META` 物件而非展開 `DESC.LAW_META`**：`calculator-kit` 同位取代後公式與分類常數已完全由 `calc-descriptor.js` 單一來源驅動，但共用庫 `stability-lint.mjs` 以靜態正則檢查字面欄位；因此保留鏡像字面值並由 `tools/verify.mjs` 逐欄斷言與 `descriptor.json` 100% 一致（零漂移）。
 
 ## ⭐ 第三層：核心決策與踩坑解法（按重要度排序）
 
@@ -36,6 +37,9 @@
 
 ### 踩坑與解法（防重踩）
 - **2026-12-25｜`history.mjs` 與 `verify.mjs` 離線檢查 `/(?:href|src)\s*=/i`**：JS 內若寫 `a.href = url` 會被誤判為含外部連結屬性，須統一改用 `a.setAttribute('href', url)`。`[promote:global]`
+- **2027-01-01｜`calculator-kit` `descriptor.json` 之 `$p.*` 數值參數若直接經 `logic.if` 回傳會保持字串型別**：在 `batch-regression.mjs` 的 `field` 嚴格 `deepStrictEqual` 比對會因 `'1' !== 1` 失敗。解法是先以 `round.clamp` 節點轉型為 `BigInt`（如 `residualFloorInt`、`bpsScaleInt`）再接入 `logic.if`。`[promote:global]`
+- **2027-01-01｜舊版 JS `Math.round(quote * ((life - m) / life))` 具 IEEE-754 半整數浮點偏差**：改由 `calculator-kit` `math.mulDivRound(..., 'HALF_UP')` 以 BigInt 精確有理數運算消除（例：`¥90`、`26m/72m` 由 `57` 修正為 `58`）。
+- **2027-01-01｜`.meta-line` 使用 `inline-flex; gap: 0` 會吞掉子標籤前後空白**：導致 `v004· Betaby TaiOne`，須加 `gap: 0.3em`。
 
 ### 🚫 故意不做／已否決方案（Anti-Patterns）
 - **2026-12-25｜不做硬翻 18 語系產品內文 UI**：屬 (A) 類日本法規工具，硬翻 18 語系易產生錯誤法律術語，依 `languages.md` 豁免條款僅做 `ja` + `en`。

@@ -10,7 +10,7 @@ import { validateDirectoryNames } from './directory-names.mjs';
 
 const require = createRequire(import.meta.url);
 const { messages, detectLanguage, matchLanguage } = require('../locales.js');
-const { computeSplit, sanitizeState, defaultState } = require('../app.js');
+const { LAW_META, CATEGORIES, computeSplit, evaluateSplit, sanitizeState, defaultState } = require('../app.js');
 const read = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 
 test('MLIT 6-year depreciation curve and normal wear calculation', () => {
@@ -83,7 +83,8 @@ test('one portable file with same version and full license', () => {
   assert.ok(html.includes(read('LICENSE').trimEnd()));
   assert.match(read('version.js').trim(), /^const RELEASE = 'v(?:\d{3}|[1-9]\d{3,})';$/);
   assert.ok(html.includes(read('version.js').trim()));
-  const stripped = html.replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '');
+  assert.equal(html.split("<a id=\"moreApps\" href=\"https://peterkuo.github.io/webApps/\" target=\"_blank\" rel=\"noopener noreferrer\">Web Apps ↗</a>").length, 2);
+  const stripped = html.replace("<a id=\"moreApps\" href=\"https://peterkuo.github.io/webApps/\" target=\"_blank\" rel=\"noopener noreferrer\">Web Apps ↗</a>", '').replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '');
   assert.doesNotMatch(stripped, /(?:href|src)\s*=|goatcounter|google-site-verification/i);
   assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=[^"&]+&amp;lang=en"/);
   assert.doesNotMatch(read('style.css'), /@import\b|url\(/i);
@@ -405,4 +406,70 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
+});
+
+test('calculator-kit single-engine parity, exact rounding, LAW_META and state migration/rollback', () => {
+  const desc = JSON.parse(read('tools/calculator-kit/descriptor.json'));
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  const lock = JSON.parse(read('tools/calculator-kit/calculator-kit.lock.json'));
+  assert.equal(desc.id, 'jp-taikyo-check');
+  assert.equal(oracleDoc.appId, 'jp-taikyo-check');
+  assert.equal(LAW_META.reviewDue, '2027-01-01');
+  for (const field of ['region', 'taxYear', 'effectiveFrom', 'effectiveTo', 'reviewDue', 'authority', 'officialUrl', 'timeZone']) {
+    assert.equal(LAW_META[field], desc.LAW_META[field], `LAW_META.${field} drifted from descriptor.json`);
+  }
+  assert.ok(lock.hashes?.browserBundle && lock.hashes?.descriptor && lock.hashes?.oracles);
+
+  // Verify index.html & offline.html load classic bundle before app.js
+  const page = read('index.html');
+  assert.ok(page.indexOf('./calc-kit.js') > -1 && page.indexOf('./calc-kit.js') < page.indexOf('./app.js'));
+  assert.ok(page.indexOf('./calc-descriptor.js') > -1 && page.indexOf('./calc-descriptor.js') < page.indexOf('./app.js'));
+
+  // Exact HALF_UP rational rounding regression (fixes legacy float 57.49999999999999 -> 57)
+  const exactHalf = computeSplit(90, 26, 'wallpaper', 'tenant');
+  assert.equal(exactHalf.tenant, 58);
+  assert.equal(exactHalf.landlord, 32);
+
+  // Monotonicity ¥1 residual floor before end of useful life
+  const floorOne = computeSplit(10, 70, 'wallpaper', 'tenant');
+  assert.equal(floorOne.tenant, 1);
+  assert.equal(floorOne.landlord, 9);
+  assert.equal(floorOne.pastLife, false);
+
+  // LAW-SPEC Case 5: 8-year equipment (96 months) override
+  const eq8 = evaluateSplit(80000, 24, 'equipment_6y', 'tenant', 96);
+  assert.equal(eq8.actionsAllowed, true);
+  assert.equal(eq8.snapshot.outputs.tenantLiabilityJpy.toString(), '60000');
+  assert.equal(eq8.snapshot.outputs.tenantShareBps.toString(), '7500');
+
+  // Extreme months > 720 still cleanly clamp as pastLife ¥1 residual
+  assert.equal(computeSplit(45000, 9999, 'wallpaper', 'tenant').tenant, 1);
+
+  // All CATEGORIES match descriptor parameters with zero drift
+  for (const [cid, meta] of Object.entries(CATEGORIES)) {
+    const p = desc.params.jp2020.categories[cid];
+    assert.ok(p, `Missing category ${cid} in descriptor`);
+    assert.equal(meta.lifeMonths, Number(p.lifeMonths));
+    assert.equal(meta.mode, p.mode);
+  }
+
+  // State migration & rollback idempotence (v1 stored -> upgraded load + add item -> rollback read -> reload)
+  const legacySaved = {
+    schemaVersion: 1,
+    years: 4,
+    months: 2,
+    items: [
+      { id: 1, label: 'Wall A', category: 'wallpaper', cause: 'tenant', quote: 68000 },
+      { id: 2, label: 'Cleaning', category: 'cleaning', cause: 'normal', quote: 32000 }
+    ]
+  };
+  const afterUpgrade = sanitizeState(JSON.parse(JSON.stringify(legacySaved)));
+  assert.deepEqual(afterUpgrade, legacySaved);
+  afterUpgrade.items.push({ id: 3, label: 'Sink', category: 'sink_5y', cause: 'tenant', quote: 50000 });
+  const afterRollback = sanitizeState(JSON.parse(JSON.stringify(afterUpgrade)));
+  assert.equal(afterRollback.items.length, 3);
+  assert.equal(afterRollback.items[2].category, 'sink_5y');
+  assert.equal(afterRollback.items[2].quote, 50000);
+  const afterReupgrade = sanitizeState(JSON.parse(JSON.stringify(afterRollback)));
+  assert.deepEqual(afterReupgrade, afterRollback);
 });

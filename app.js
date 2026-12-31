@@ -1,57 +1,107 @@
 'use strict';
 
-// MLIT useful-life categories (months)
-const CATEGORIES = {
-  wallpaper:     { lifeMonths: 72,  mode: 'depreciate', labelKey: 'catWallpaper' },
-  cushion_floor: { lifeMonths: 72,  mode: 'depreciate', labelKey: 'catCushionFloor' },
-  flooring:      { lifeMonths: 72,  mode: 'depreciate', labelKey: 'catFlooring' },
-  equipment_6y:  { lifeMonths: 72,  mode: 'depreciate', labelKey: 'catEquipment6' },
-  sink_5y:       { lifeMonths: 60,  mode: 'depreciate', labelKey: 'catSink5' },
-  fixture_15y:   { lifeMonths: 180, mode: 'depreciate', labelKey: 'catFixture15' },
-  tategu_0y:     { lifeMonths: 0,   mode: 'fixed',      labelKey: 'catTategu0' },
-  cleaning:      { lifeMonths: 0,   mode: 'cleaning',   labelKey: 'catCleaning' }
-};
+// Single-engine adapter: formulas, statutory constants & LAW_META live in calc-descriptor.js + calc-kit.js.
+const CK = (typeof module !== 'undefined' && module.exports)
+  ? require('./calc-kit.js')
+  : (typeof globalThis !== 'undefined' ? globalThis.CalculatorKit : null);
+const DESC = (typeof module !== 'undefined' && module.exports)
+  ? require('./calc-descriptor.js')
+  : (typeof globalThis !== 'undefined' ? globalThis.CalculatorDescriptor : null);
 
-function computeSplit(quoteInput, totalMonthsInput, categoryId, cause) {
-  const quote = Math.max(0, Math.round(Number(quoteInput) || 0));
-  const totalMonths = Math.max(0, Math.round(Number(totalMonthsInput) || 0));
-  const cat = CATEGORIES[categoryId] || CATEGORIES.wallpaper;
+if (!CK || !DESC) {
+  throw new Error('jp-taikyo-check: calc-kit.js and calc-descriptor.js must be loaded before app.js');
+}
 
-  if (quote === 0) {
-    return { quote: 0, tenant: 0, landlord: 0, ratio: 0, pastLife: false, mode: cat.mode, lifeMonths: cat.lifeMonths };
-  }
-  if (cause === 'normal') {
-    return { quote, tenant: 0, landlord: quote, ratio: 0, pastLife: false, mode: cat.mode === 'cleaning' ? 'cleaning_normal' : 'normal', lifeMonths: cat.lifeMonths };
-  }
-  if (cat.mode === 'cleaning') {
-    return { quote, tenant: quote, landlord: 0, ratio: 1, pastLife: false, mode: 'cleaning_clause', lifeMonths: 0 };
-  }
-  if (cat.mode === 'fixed' || cat.lifeMonths <= 0) {
-    return { quote, tenant: quote, landlord: 0, ratio: 1, pastLife: false, mode: 'fixed', lifeMonths: 0 };
-  }
-  if (totalMonths >= cat.lifeMonths) {
-    const tenant = 1;
+const calcEngine = CK.createCalculatorEngine(DESC);
+const LAW_META = Object.freeze({
+  region: "JP",
+  taxYear: "2020-2026",
+  effectiveFrom: "2020-04-01",
+  effectiveTo: "2026-12-31",
+  reviewDue: "2027-01-01",
+  authority: "国土交通省 (MLIT)",
+  officialUrl: "https://www.mlit.go.jp/jutakukentiku/house/jutakukentiku_house_tk3_000020.html",
+  timeZone: "Asia/Tokyo"
+});
+
+const CATEGORY_LABEL_KEYS = Object.freeze({
+  wallpaper:     'catWallpaper',
+  cushion_floor: 'catCushionFloor',
+  flooring:      'catFlooring',
+  equipment_6y:  'catEquipment6',
+  sink_5y:       'catSink5',
+  fixture_15y:   'catFixture15',
+  tategu_0y:     'catTategu0',
+  cleaning:      'catCleaning'
+});
+
+const PARAM_CATEGORIES = DESC.params.jp2020.categories;
+const CATEGORIES = Object.freeze(
+  Object.fromEntries(
+    Object.entries(CATEGORY_LABEL_KEYS).map(([cid, labelKey]) => [
+      cid,
+      Object.freeze({
+        lifeMonths: Number(PARAM_CATEGORIES[cid].lifeMonths),
+        mode: PARAM_CATEGORIES[cid].mode,
+        labelKey
+      })
+    ])
+  )
+);
+
+function evaluateSplit(quoteInput, totalMonthsInput, categoryId, cause, overrideLifeMonthsInput) {
+  const safeQuote = Math.max(0, Math.min(99999999, Math.round(Number(quoteInput) || 0)));
+  const safeMonths = Math.max(0, Math.min(720, Math.round(Number(totalMonthsInput) || 0)));
+  const safeOverride = Math.max(0, Math.min(600, Math.round(Number(overrideLifeMonthsInput) || 0)));
+  const safeCat = Object.hasOwn(CATEGORIES, categoryId) ? categoryId : 'wallpaper';
+  const safeCause = cause === 'normal' ? 'normal' : 'tenant';
+
+  return calcEngine.evaluate(
+    {
+      replacementCostJpy: String(safeQuote),
+      occupancyMonths: String(safeMonths),
+      category: safeCat,
+      cause: safeCause,
+      overrideLifeMonths: String(safeOverride)
+    },
+    { evaluationDate: LAW_META.effectiveFrom }
+  );
+}
+
+function computeSplit(quoteInput, totalMonthsInput, categoryId, cause, overrideLifeMonthsInput) {
+  const safeQuote = Math.max(0, Math.min(99999999, Math.round(Number(quoteInput) || 0)));
+  const safeCat = Object.hasOwn(CATEGORIES, categoryId) ? categoryId : 'wallpaper';
+  const safeCause = cause === 'normal' ? 'normal' : 'tenant';
+  const evalRes = evaluateSplit(safeQuote, totalMonthsInput, safeCat, safeCause, overrideLifeMonthsInput);
+
+  if (!evalRes || !evalRes.actionsAllowed || !evalRes.snapshot) {
     return {
-      quote,
-      tenant,
-      landlord: Math.max(0, quote - tenant),
+      quote: safeQuote,
+      tenant: 0,
+      landlord: safeQuote,
       ratio: 0,
-      pastLife: true,
-      mode: 'depreciate',
-      lifeMonths: cat.lifeMonths
+      pastLife: false,
+      mode: CATEGORIES[safeCat].mode,
+      lifeMonths: CATEGORIES[safeCat].lifeMonths
     };
   }
-  const ratio = (cat.lifeMonths - totalMonths) / cat.lifeMonths;
-  const tenant = Math.min(quote, Math.max(1, Math.round(quote * ratio)));
-  return {
-    quote,
-    tenant,
-    landlord: Math.max(0, quote - tenant),
-    ratio,
-    pastLife: false,
-    mode: 'depreciate',
-    lifeMonths: cat.lifeMonths
-  };
+
+  const out = evalRes.snapshot.outputs;
+  const quote = Number(out.quoteJpy);
+  const tenant = Number(out.tenantLiabilityJpy);
+  const landlord = Number(out.landlordShareJpy);
+  const lifeMonths = Number(out.effectiveLifeMonths);
+  const remainingMonths = Number(out.remainingMonths);
+  const pastLife = Boolean(out.pastLife);
+  const mode = String(out.resultMode);
+
+  let ratio = 0;
+  if (quote > 0 && safeCause !== 'normal') {
+    if (mode === 'cleaning_clause' || mode === 'fixed') ratio = 1;
+    else if (!pastLife && lifeMonths > 0) ratio = remainingMonths / lifeMonths;
+  }
+
+  return { quote, tenant, landlord, ratio, pastLife, mode, lifeMonths };
 }
 
 function defaultState() {
@@ -258,7 +308,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     if (badge) {
       if (totalQuoted > 0 && totalLandlord > 0) {
         const pct = Math.round((totalLandlord / totalQuoted) * 100);
-        badge.textContent = `-${pct}% ${t.savedRateSuffix}`;
+        badge.textContent = `${pct === 100 && totalTenant > 0 ? "≈" : ""}-${pct}% ${t.savedRateSuffix}`;
         badge.hidden = false;
       } else {
         badge.hidden = true;
@@ -577,7 +627,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       ctx.textAlign = 'right';
       ctx.fillStyle = '#345747';
       ctx.font = 'bold 21px system-ui, sans-serif';
-      ctx.fillText(`-${savedPct}% ${t.savedRateSuffix}`, width - 72, y + 34);
+      ctx.fillText(`${savedPct === 100 && totalTenant > 0 ? "≈" : ""}-${savedPct}% ${t.savedRateSuffix}`, width - 72, y + 34);
       ctx.textAlign = 'left';
     }
 
@@ -825,5 +875,24 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CATEGORIES, computeSplit, sanitizeState, defaultState };
+  module.exports = { LAW_META, CATEGORIES, computeSplit, evaluateSplit, sanitizeState, defaultState };
+}
+
+if (typeof document !== 'undefined' && document.getElementById('lawReview')) {
+  const notice = document.getElementById('lawReview');
+  const messagesByLanguage = {
+    "en": "Reference rules are due for review. Check the latest guidance before relying on these results.",
+    "ja": "基準の確認時期を過ぎています。最新の案内をご確認ください。"
+  };
+  function updateReviewNotice() {
+    const now = new Date();
+    const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+      .map(value => String(value).padStart(2, '0')).join('-');
+    notice.hidden = today < LAW_META.reviewDue;
+    notice.textContent = messagesByLanguage[document.documentElement.lang] || messagesByLanguage.en;
+  }
+  updateReviewNotice();
+  window.addEventListener('pageshow', updateReviewNotice);
+  document.addEventListener('visibilitychange', updateReviewNotice);
+  new MutationObserver(updateReviewNotice).observe(document.documentElement, { attributeFilter: ['lang'] });
 }

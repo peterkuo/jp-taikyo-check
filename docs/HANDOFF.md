@@ -76,3 +76,18 @@ node tools/publish-app.mjs jp-taikyo-check --publish --queue
 - **驗證結果**：`node --test tools/verify.mjs` 20/20 PASS、`stability-lint.mjs --strict --show-info` 0 error/0 warn、`stability-smoke.mjs` 5/5 gates PASS。
 
 - 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+- 2026-12-29 v004 本機候選修正 JP-TAIKYO-CHECK-P3-002 只在說明視窗補目錄入口。 / JP-TAIKYO-CHECK-P3-001 有殘額卻顯示百分之百時加近似符號。。原例、恢復、離線與工具檢查見 T3 wave5 回條。未提交、未發布，待獨立複驗。
+
+- T3 wave5 lint errors · v004，本機增量，修正彈出提示關閉後的顯示狀態。網頁、離線與工具證據見 phase6/wave5/T3/lint-fix/jp-taikyo-check/errors.json。未提交或發布，待獨立複驗。
+
+- T3 wave5 lint warnings · v004，本機增量，處理既有靜態警告。網頁、離線與工具證據見 phase6/wave5/T3/lint-fix/jp-taikyo-check/warnings.json。未提交或發布，待獨立複驗。
+
+## v004 A 軌 `calculator-kit` 同位取代與驗證（2027-01-01）
+- **版本與交付範圍**：`v004`（保留 `origin/main` `v003` 後之 `be6a5f4` `LAW-SPEC.md` `R0-VERIFIED` 與全部 T3 wave5 修繕，並將核心引擎全面同位取代為 `calculator-kit` 確定性 BigInt DAG 單一引擎：`calc-kit.js` + `calc-descriptor.js` + `tools/calculator-kit/*` + `tools/oracles/index.json` + `tools/batch-profile.json` + `tools/batch-probes.mjs`）。
+- **Parity Matrix**：見 [PARITY-MATRIX.md](PARITY-MATRIX.md)（17 項全數 `preserved` / `improved` / `corrected`，0 刪除、0 阻擋）。
+- **已修正隱藏浮點精度缺陷（`corrected`）**：舊引擎 `Math.round(quote * ((life - months) / life))` 於精確半整數邊界（如 `quote=90, months=26, life=72`，精確值 `57.5`）因 IEEE-754 浮點誤差產出 `57`；新引擎 BigInt `mulDivRound(..., 'HALF_UP')` 正確輸出 `58`（已入帳 Oracle `JP-TAIKYO-FLOAT-HALF-UP-90-26M` 與 `verify.mjs`）。
+- **視覺打磨（雙端截圖實測發現並即時修繕）**：修正 `style.css` 內 `.meta-line` flex `gap: 0` 導致 `v004· Betaby TaiOne` 缺空格問題（改 `gap: 0.3em`），並放寬桌機 `.item-fields` 第二欄比例避免英文 `Normal Wear 0%` 被截斷為 `Normal We...`。
+- **法規覆核日提醒**：`reviewDue: "2027-01-01"` 誠實保留未順延；本日已達覆核日，`#lawReview` 橫幅如實顯示。
+- **儲存鍵與離線**：保留既有 `jp-taikyo-check.language`、`jp-taikyo-check.state.v1`、`#s=` 與 `manifest.webmanifest`（`scope: "./"`、`start_url: "./"`）；`sw.js` 補入 `./calc-kit.js` 與 `./calc-descriptor.js`；重建 `offline.html`。
+- **待跨專案跟進**：`webapp-kit/tools/regional-inventory.json` 仍標示 `engine: "legacy"`（本回合嚴禁跨改共用庫，回報總控統一同步）。

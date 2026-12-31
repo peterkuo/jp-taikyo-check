@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html data-region="JP" lang="ja">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -31,10 +33,10 @@
         <span class="meta-line" dir="ltr"><small id="version"></small><small class="beta-tag"> · Beta</small><small class="byline"> by TaiOne</small></span>
       </div>
       <div class="header-controls">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
+    <aside id="lawReview" role="status" hidden></aside>
 
     <div id="fatalBanner" class="fatal-banner" role="alert" hidden>
       <span data-text="errorFallback">Saved data could not be loaded cleanly.</span>
@@ -154,6 +156,7 @@
       <h2 id="guide" data-text="help">使い方</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <select id="language" aria-label="Language"></select>
     <h3 data-text="helpRuleHeading">国交省ガイドラインの基本ルール</h3>
     <p><strong data-text="helpRule1Lead"></strong> <span data-text="helpRule1Body"></span></p>
     <p><strong data-text="helpRule2Lead"></strong> <span data-text="helpRule2Body"></span></p>
@@ -191,6 +194,7 @@
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>
+    <p><a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">Web Apps ↗</a></p>
   </dialog>
 </body>
 </html>

@@ -1,0 +1,638 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "jp-taikyo-check",
+  "cases": [
+    {
+      "id": "JP-TAIKYO-SPOT1-WALLPAPER-4Y-60K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "jp-mlit-2020-2026",
+      "sourceRefs": [
+        "S1:MLIT-Guidelines",
+        "docs/LAW-SPEC.md#case-1"
+      ],
+      "input": {
+        "replacementCostJpy": "60000",
+        "category": "wallpaper",
+        "cause": "tenant",
+        "occupancyMonths": "48"
+      },
+      "expected": {
+        "quoteJpy": "60000",
+        "tenantLiabilityJpy": "20000",
+        "landlordShareJpy": "40000",
+        "tenantShareBps": "3333",
+        "pastLife": false,
+        "effectiveLifeMonths": "72",
+        "remainingMonths": "24",
+        "resultMode": "depreciate"
+      },
+      "derivation": [
+        "Wallpaper useful life = 6 years = 72 months; occupancy = 4 years = 48 months -> remaining = 24 months",
+        "Exact share = 24 / 72 = 1/3 -> round_half_up(24 * 10000 / 72) = 3333 bps (33.33%)",
+        "Tenant liability = 60,000 * 24 / 72 = ¥20,000; landlord share = 60,000 - 20,000 = ¥40,000"
+      ]
+    },
+    {
+      "id": "JP-TAIKYO-SPOT2-WALLPAPER-6Y-RESIDUAL-1",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "jp-mlit-2020-2026",
+      "sourceRefs": [
+        "S1:MLIT-Guidelines",
+        "docs/LAW-SPEC.md#case-2"
+      ],
+      "input": {
+        "replacementCostJpy": "60000",
+        "category": "wallpaper",
+        "cause": "tenant",
+        "occupancyMonths": "72"
+      },
+      "expected": {
+        "quoteJpy": "60000",
+        "tenantLiabilityJpy": "1",
+        "landlordShareJpy": "59999",
+        "tenantShareBps": "0",
+        "pastLife": true,
+        "effectiveLifeMonths": "72",
+        "remainingMonths": "0",
+        "resultMode": "depreciate"
+      },
+      "derivation": [
+        "At 72 months >= 72-month useful life, MLIT residual value convention sets tenant liability to ¥1",
+        "tenantShareBps = 0 (0.00%), landlord share = 60,000 - 1 = ¥59,999, pastLife = true"
+      ]
+    },
+    {
+      "id": "JP-TAIKYO-SPOT3-WALLPAPER-3Y-50PCT",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "jp-mlit-2020-2026",
+      "sourceRefs": [
+        "S1:MLIT-Guidelines",
+        "docs/LAW-SPEC.md#case-3"
+      ],
+      "input": {
+        "replacementCostJpy": "60000",
+        "category": "wallpaper",
+        "cause": "tenant",
+        "occupancyMonths": "36"
+      },
+      "expected": {
+        "quoteJpy": "60000",
+        "tenantLiabilityJpy": "30000",
+        "landlordShareJpy": "30000",
+        "tenantShareBps": "5000",
+        "pastLife": false,
+        "effectiveLifeMonths": "72",
+        "remainingMonths": "36",
+        "resultMode": "depreciate"
+      },
+      "derivation": [
+        "36 / 72 remaining = 50.00% (5000 bps)",
+        "Tenant liability = 60,000 * 36 / 72 = ¥30,000; landlord share = ¥30,000"
+      ]
+    },
+    {
+      "id": "JP-TAIKYO-SPOT4-NORMAL-WEAR-ZERO",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "jp-mlit-2020-2026",
+      "sourceRefs": [
+        "S2:CivilCode-Art621",
+        "docs/LAW-SPEC.md#case-4"
+      ],
+      "input": {
+        "replacementCostJpy": "60000",
+        "category": "wallpaper",
+        "cause": "normal",
+        "occupancyMonths": "24"
+      },
+      "expected": {
+        "quoteJpy": "60000",
+        "tenantLiabilityJpy": "0",
+        "landlordShareJpy": "60000",
+        "tenantShareBps": "0",
+        "pastLife": false,
+        "effectiveLifeMonths": "72",
+        "remainingMonths": "0",
+        "resultMode": "normal"
+      },
+      "derivation": [
+        "Ordinary wear & tear / sun fading (Civil Code Art. 621) excludes tenant liability -> ¥0",
+        "Landlord bears 100% = ¥60,000; resultMode = normal"
+      ]
+    },
+    {
+      "id": "JP-TAIKYO-SPOT5-8Y-EQUIPMENT-2Y-80K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "jp-mlit-2020-2026",
+      "sourceRefs": [
+        "S1:MLIT-Guidelines",
+        "docs/LAW-SPEC.md#case-5"
+      ],
+      "input": {
+        "replacementCostJpy": "80000",
+        "category": "equipment_6y",
+        "cause": "tenant",
+        "occupancyMonths": "24",
+        "overrideLifeMonths": "96"
+      },
+      "expected": {
+        "quoteJpy": "80000",
+        "tenantLiabilityJpy": "60000",
+        "landlordShareJpy": "20000",
+        "tenantShareBps": "7500",
+        "pastLife": false,
+        "effectiveLifeMonths": "96",
+        "remainingMonths": "72",
+        "resultMode": "depreciate"
+      },
+      "derivation": [
+        "8-year equipment useful life = 96 months; occupancy = 2 years = 24 months -> remaining = 72 months",
+        "Ratio = 72 / 96 = 0.75 (7500 bps)",
+        "Tenant liability = 80,000 * 72 / 96 = ¥60,000; landlord share = ¥20,000"
+      ]
+    },
+    {
+      "id": "JP-TAIKYO-WALLPAPER-0M-100PCT",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "jp-mlit-2020-2026",
+      "sourceRefs": [
+        "S1:MLIT-Guidelines",
+        "tools/verify.mjs"
+      ],
+      "input": {
+        "replacementCostJpy": "60000",
+        "category": "wallpaper",
+        "cause": "tenant",
+        "occupancyMonths": "0"
+      },
+      "expected": {
+        "tenantLiabilityJpy": "60000",
+        "landlordShareJpy": "0",
+        "tenantShareBps": "10000",
+        "pastLife": false
+      },
+      "derivation": [
+        "At 0 months occupancy, 72 / 72 = 100% tenant liability = ¥60,000"
+      ]
+    },
+    {
+      "id": "JP-TAIKYO-SINK-5Y-60M-RESIDUAL-1",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "jp-mlit-2020-2026",
+      "sourceRefs": [
+        "S1:MLIT-Guidelines",
+        "tools/verify.mjs"
+      ],
+      "input": {
+        "replacementCostJpy": "50000",
+        "category": "sink_5y",
+        "cause": "tenant",
+        "occupancyMonths": "60"
+      },
+      "expected": {
+        "tenantLiabilityJpy": "1",
+        "landlordShareJpy": "49999",
+        "tenantShareBps": "0",
+        "pastLife": true,
+        "effectiveLifeMonths": "60"
+      },
+      "derivation": [
+        "Sink useful life = 5 years = 60 months; at 60 months tenant owes ¥1 residual value"
+      ]
+    },
+    {
+      "id": "JP-TAIKYO-FIXTURE-15Y-180M-RESIDUAL-1",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "jp-mlit-2020-2026",
+      "sourceRefs": [
+        "S1:MLIT-Guidelines",
+        "tools/verify.mjs"
+      ],
+      "input": {
+        "replacementCostJpy": "100000",
+        "category": "fixture_15y",
+        "cause": "tenant",
+        "occupancyMonths": "180"
+      },
+      "expected": {
+        "tenantLiabilityJpy": "1",
+        "landlordShareJpy": "99999",
+        "tenantShareBps": "0",
+        "pastLife": true,
+        "effectiveLifeMonths": "180"
+      },
+      "derivation": [
+        "Sanitary fixture useful life = 15 years = 180 months; at 180 months tenant owes ¥1 residual value"
+      ]
+    },
+    {
+      "id": "JP-TAIKYO-TATEGU-FIXED-100PCT",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "jp-mlit-2020-2026",
+      "sourceRefs": [
+        "S1:MLIT-Guidelines",
+        "tools/verify.mjs"
+      ],
+      "input": {
+        "replacementCostJpy": "12000",
+        "category": "tategu_0y",
+        "cause": "tenant",
+        "occupancyMonths": "72"
+      },
+      "expected": {
+        "tenantLiabilityJpy": "12000",
+        "landlordShareJpy": "0",
+        "tenantShareBps": "10000",
+        "pastLife": false,
+        "effectiveLifeMonths": "0",
+        "resultMode": "fixed"
+      },
+      "derivation": [
+        "Doors/screens/tatami surface are non-depreciating -> tenant fault pays 100% = ¥12,000"
+      ]
+    },
+    {
+      "id": "JP-TAIKYO-CLEANING-NORMAL-ZERO",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "jp-mlit-2020-2026",
+      "sourceRefs": [
+        "S1:MLIT-Guidelines",
+        "S2:CivilCode-Art621",
+        "tools/verify.mjs"
+      ],
+      "input": {
+        "replacementCostJpy": "35000",
+        "category": "cleaning",
+        "cause": "normal",
+        "occupancyMonths": "24"
+      },
+      "expected": {
+        "tenantLiabilityJpy": "0",
+        "landlordShareJpy": "35000",
+        "tenantShareBps": "0",
+        "resultMode": "cleaning_normal"
+      },
+      "derivation": [
+        "House cleaning without valid special clause defaults to normal wear (¥0 tenant liability)"
+      ]
+    },
+    {
+      "id": "JP-TAIKYO-CLEANING-CLAUSE-100PCT",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "jp-mlit-2020-2026",
+      "sourceRefs": [
+        "S1:MLIT-Guidelines",
+        "tools/verify.mjs"
+      ],
+      "input": {
+        "replacementCostJpy": "35000",
+        "category": "cleaning",
+        "cause": "tenant",
+        "occupancyMonths": "24"
+      },
+      "expected": {
+        "tenantLiabilityJpy": "35000",
+        "landlordShareJpy": "0",
+        "tenantShareBps": "10000",
+        "resultMode": "cleaning_clause"
+      },
+      "derivation": [
+        "House cleaning with valid special clause or heavy negligence -> 100% = ¥35,000"
+      ]
+    },
+    {
+      "id": "JP-TAIKYO-ZERO-QUOTE-GUARD",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "jp-mlit-2020-2026",
+      "sourceRefs": [
+        "S1:MLIT-Guidelines",
+        "tools/verify.mjs"
+      ],
+      "input": {
+        "replacementCostJpy": "0",
+        "category": "wallpaper",
+        "cause": "tenant",
+        "occupancyMonths": "72"
+      },
+      "expected": {
+        "quoteJpy": "0",
+        "tenantLiabilityJpy": "0",
+        "landlordShareJpy": "0",
+        "tenantShareBps": "0",
+        "pastLife": false,
+        "effectiveLifeMonths": "72",
+        "resultMode": "depreciate"
+      },
+      "derivation": [
+        "¥0 quoted cost never triggers the ¥1 residual floor -> ¥0 tenant and ¥0 landlord"
+      ]
+    },
+    {
+      "id": "JP-TAIKYO-FLOAT-HALF-UP-90-26M",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "jp-mlit-2020-2026",
+      "sourceRefs": [
+        "S1:MLIT-Guidelines"
+      ],
+      "input": {
+        "replacementCostJpy": "90",
+        "category": "wallpaper",
+        "cause": "tenant",
+        "occupancyMonths": "26"
+      },
+      "expected": {
+        "tenantLiabilityJpy": "58",
+        "landlordShareJpy": "32",
+        "tenantShareBps": "6389",
+        "pastLife": false,
+        "remainingMonths": "46"
+      },
+      "derivation": [
+        "Remaining months = 72 - 26 = 46",
+        "Exact rational = 90 * 46 / 72 = 4140 / 72 = 57.5 exact -> HALF_UP rounds to ¥58 (fixes legacy float 57.49999999999999 -> 57)",
+        "tenantShareBps = round_half_up(46 * 10000 / 72) = round_half_up(6388.888...) = 6389"
+      ]
+    },
+    {
+      "id": "JP-TAIKYO-SUB-HALF-FLOOR-1-10-70M",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "jp-mlit-2020-2026",
+      "sourceRefs": [
+        "S1:MLIT-Guidelines"
+      ],
+      "input": {
+        "replacementCostJpy": "10",
+        "category": "wallpaper",
+        "cause": "tenant",
+        "occupancyMonths": "70"
+      },
+      "expected": {
+        "tenantLiabilityJpy": "1",
+        "landlordShareJpy": "9",
+        "tenantShareBps": "278",
+        "pastLife": false,
+        "remainingMonths": "2"
+      },
+      "derivation": [
+        "Exact rational = 10 * 2 / 72 = 0.277..., floored at MLIT ¥1 residual floor so liability stays monotonic before month 72",
+        "tenantShareBps = round_half_up(20000 / 72) = 278 (2.78%)"
+      ]
+    },
+    {
+      "id": "JP-TAIKYO-OVER-LIFE-96M-PAST-LIFE",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "jp-mlit-2020-2026",
+      "sourceRefs": [
+        "S1:MLIT-Guidelines",
+        "tools/verify.mjs"
+      ],
+      "input": {
+        "replacementCostJpy": "45000",
+        "category": "flooring",
+        "cause": "tenant",
+        "occupancyMonths": "96"
+      },
+      "expected": {
+        "tenantLiabilityJpy": "1",
+        "landlordShareJpy": "44999",
+        "tenantShareBps": "0",
+        "pastLife": true,
+        "effectiveLifeMonths": "72",
+        "remainingMonths": "0"
+      },
+      "derivation": [
+        "Occupancy 96m > 72m reference curve -> pastLife = true, residual ¥1, landlord ¥44,999"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "JP-TAIKYO-AMOUNT-001: Whole non-negative JPY up to 99,999,999 rejecting fractions, signs, and malformed separators",
+      "digits": 0,
+      "decimal": ".",
+      "allowGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "99999999",
+      "grouped": [
+        "1,000",
+        null
+      ],
+      "extra": [
+        [
+          "60000",
+          60000
+        ],
+        [
+          "1.5",
+          null
+        ],
+        [
+          "1,5",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "99999999",
+          99999999
+        ],
+        [
+          "100000000",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "replacementCostField": {
+        "basis": "JP-TAIKYO-FIELD-COST-001: Invalid replacementCostJpy retracts tenantLiabilityJpy and recovers cleanly",
+        "field": "replacementCostJpy",
+        "outputId": "tenantLiabilityJpy",
+        "valid": [
+          "60000",
+          20000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "1.5",
+            null
+          ],
+          [
+            "1,000",
+            null
+          ],
+          [
+            "100000000",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "60000",
+            20000
+          ]
+        ]
+      },
+      "occupancyMonthsField": {
+        "basis": "JP-TAIKYO-FIELD-MONTHS-001: Invalid occupancyMonths retracts tenantLiabilityJpy and recovers cleanly",
+        "field": "occupancyMonths",
+        "outputId": "tenantLiabilityJpy",
+        "valid": [
+          "48",
+          20000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "12.5",
+            null
+          ],
+          [
+            "721",
+            null
+          ],
+          [
+            "0",
+            60000
+          ],
+          [
+            "72",
+            1
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "wallpaperSixYearResidual": {
+        "basis": "JP-MLIT-6Y-72M: Wallpaper reaches ¥1 residual exactly at 72 months",
+        "field": "occupancyMonths",
+        "outputId": "tenantLiabilityJpy",
+        "before": [
+          {
+            "category": "wallpaper",
+            "replacementCostJpy": "60000",
+            "cause": "tenant",
+            "occupancyMonths": "71"
+          },
+          833
+        ],
+        "at": [
+          {
+            "category": "wallpaper",
+            "replacementCostJpy": "60000",
+            "cause": "tenant",
+            "occupancyMonths": "72"
+          },
+          1
+        ],
+        "after": [
+          {
+            "category": "wallpaper",
+            "replacementCostJpy": "60000",
+            "cause": "tenant",
+            "occupancyMonths": "73"
+          },
+          1
+        ]
+      },
+      "sinkFiveYearResidual": {
+        "basis": "JP-MLIT-5Y-60M: Kitchen sink reaches ¥1 residual exactly at 60 months",
+        "field": "occupancyMonths",
+        "outputId": "tenantLiabilityJpy",
+        "before": [
+          {
+            "category": "sink_5y",
+            "replacementCostJpy": "50000",
+            "cause": "tenant",
+            "occupancyMonths": "59"
+          },
+          833
+        ],
+        "at": [
+          {
+            "category": "sink_5y",
+            "replacementCostJpy": "50000",
+            "cause": "tenant",
+            "occupancyMonths": "60"
+          },
+          1
+        ],
+        "after": [
+          {
+            "category": "sink_5y",
+            "replacementCostJpy": "50000",
+            "cause": "tenant",
+            "occupancyMonths": "61"
+          },
+          1
+        ]
+      },
+      "fixtureFifteenYearResidual": {
+        "basis": "JP-MLIT-15Y-180M: Sanitary fixture reaches ¥1 residual exactly at 180 months",
+        "field": "occupancyMonths",
+        "outputId": "tenantLiabilityJpy",
+        "before": [
+          {
+            "category": "fixture_15y",
+            "replacementCostJpy": "100000",
+            "cause": "tenant",
+            "occupancyMonths": "179"
+          },
+          556
+        ],
+        "at": [
+          {
+            "category": "fixture_15y",
+            "replacementCostJpy": "100000",
+            "cause": "tenant",
+            "occupancyMonths": "180"
+          },
+          1
+        ],
+        "after": [
+          {
+            "category": "fixture_15y",
+            "replacementCostJpy": "100000",
+            "cause": "tenant",
+            "occupancyMonths": "181"
+          },
+          1
+        ]
+      }
+    }
+  }
+}
