@@ -98,7 +98,8 @@ const messages = {
     "helpScopeBody": "Designed specifically for residential move-out settlements in Japan (JP) under MLIT guidelines. Full UI is provided in Japanese and English; unsupported languages fall back to English.",
     "clear": "Reset",
     "errorFallback": "Saved data could not be loaded cleanly.",
-    "errorReset": "Reset & Reload"
+    "errorReset": "Reset & Reload",
+    "shareApp": "Share this app"
   },
   "ja": {
     "name": "日本語",
@@ -195,7 +196,8 @@ const messages = {
     "helpScopeBody": "本アプリは日本国内の賃貸住宅退去精算（JP）専用です。UIは日本語・英語のみ提供し、その他言語では英語へフォールバックします。",
     "clear": "リセット",
     "errorFallback": "保存データの読み込み中にエラーが発生しました。",
-    "errorReset": "初期化して再読み込み"
+    "errorReset": "初期化して再読み込み",
+    "shareApp": "このアプリを共有"
   }
 };
 

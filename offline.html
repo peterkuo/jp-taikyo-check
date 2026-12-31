@@ -772,6 +772,7 @@ dialog #language { max-width: 100%; min-height: 44px; margin-block: 8px; }
     <p data-text="disclaimerBody"></p>
     <p data-text="fixedVersion"></p>
     <footer>
+      <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=jp-taikyo-check&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
@@ -801,7 +802,7 @@ SOFTWARE.</pre></details>
     <p><a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">Web Apps ↗</a></p>
   </dialog>
 <script>
-const RELEASE = 'v004';
+const RELEASE = 'v005';
 </script>
 <script>
 'use strict';
@@ -904,7 +905,8 @@ const messages = {
     "helpScopeBody": "Designed specifically for residential move-out settlements in Japan (JP) under MLIT guidelines. Full UI is provided in Japanese and English; unsupported languages fall back to English.",
     "clear": "Reset",
     "errorFallback": "Saved data could not be loaded cleanly.",
-    "errorReset": "Reset & Reload"
+    "errorReset": "Reset & Reload",
+    "shareApp": "Share this app"
   },
   "ja": {
     "name": "日本語",
@@ -1001,7 +1003,8 @@ const messages = {
     "helpScopeBody": "本アプリは日本国内の賃貸住宅退去精算（JP）専用です。UIは日本語・英語のみ提供し、その他言語では英語へフォールバックします。",
     "clear": "リセット",
     "errorFallback": "保存データの読み込み中にエラーが発生しました。",
-    "errorReset": "初期化して再読み込み"
+    "errorReset": "初期化して再読み込み",
+    "shareApp": "このアプリを共有"
   }
 };
 
@@ -8589,6 +8592,20 @@ if (typeof document !== 'undefined' && document.getElementById('lawReview')) {
   document.addEventListener('visibilitychange', updateReviewNotice);
   new MutationObserver(updateReviewNotice).observe(document.documentElement, { attributeFilter: ['lang'] });
 }
+
+;(() => {
+  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
+  if (!b || b.dataset.boundShareApp) return;
+  b.dataset.boundShareApp = '1';
+  b.addEventListener('click', async () => {
+    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
+    const title = document.title || '';
+    try {
+      if (navigator.share) { await navigator.share({ title, url: u }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
+  });
+})();
 </script>
 </body>
 </html>
